@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>河北开放大学 · 年度新闻简报</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #111b34;
+      --muted: #5b6580;
+      --navy: #0c1430;
+      --paper: #f2f5fb;
+      --white: #ffffff;
+      --line: #dde5f0;
+      --accent: #2354da;
+      --sans: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      --ease: cubic-bezier(.22,.8,.25,1);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: radial-gradient(ellipse at 8% 12%, #e7efff, transparent 40%), var(--paper); color: var(--ink); font: 15px/1.55 var(--sans); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; color: inherit; }
+    :focus-visible { outline: 2px solid #3564e5; outline-offset: -4px; }
+    .frame { max-width: 1290px; padding: 24px 30px 34px; margin: auto; }
+    .hero { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; isolation: isolate; min-height: 192px; overflow: hidden; padding: 26px 40px; color: #f9fcff; border-radius: 22px; background: radial-gradient(ellipse at 107% 104%, #093c6a, transparent 55%), linear-gradient(123deg,#070d20 24%,#17255e 100%); box-shadow: 0 12px 30px #18347b20; }
+    .hero::before { position: absolute; z-index: -1; content: ""; inset: 0; background: linear-gradient(#abdbff1c 1px, transparent 1px),linear-gradient(90deg,#abdbff1c 1px,transparent 1px); background-size: 38px 38px; mask-image: linear-gradient(108deg,transparent 23%,#000 100%); }
+    .hero-art { position: absolute; z-index: -1; pointer-events: none; width: clamp(340px,49vw,670px); aspect-ratio: 1; right: -3%; top: 52%; translate: 0 -50%; opacity: .66; }
+    .hero-art::before, .hero-art::after { content: ""; position: absolute; }
+    .hero-art::before { inset: 10%; border-radius: 50%; rotate: -26deg; scale: 1 .63; background: conic-gradient(from 18deg, #22487b00 0deg, #4475ff 39deg, #1647d935 85deg, #0ba4e733 135deg, #75f9ec 170deg, #3fd3f360 201deg, #132e6233 269deg, #22487b00 360deg); mask-image: radial-gradient(circle,transparent 38%,#000 40%,#000 55%,transparent 68%); filter: blur(3px); opacity: .92; animation: orbit-drift 12s ease-in-out infinite alternate; }
+    .hero-art::after { inset: 21%; border-radius: 50%; rotate: -26deg; scale: 1.35 .76; border: 1px solid #a0ddff85; box-shadow: inset 0 0 29px #2f8cffad, 0 0 38px #398cff94, 0 0 0 19px #609cff1c, 0 0 0 42px #63deff18; }
+    @keyframes orbit-drift { from { transform: rotate(-10deg) scale(.94); } to { transform: rotate(15deg) scale(1.13); } }
+    .hero-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 12px; }
+    .institution { color: #f2f7ff; font-size: 15px; font-weight: 720; letter-spacing: .08em; }
+    .period { padding-left: 12px; border-left: 1px solid #9dc7ef74; color: #9ef3ff; font-size: 12px; font-weight: 630; letter-spacing: .1em; }
+    h1 { margin: 0; font: 800 clamp(34px,5.2vw,66px)/1.07 var(--sans); letter-spacing: -.045em; }
+    .hero-summary { margin: 12px 0 0; font-size: 13px; color: #d0dfff; }
+    .controls { position: relative; z-index: 4; display: flex; justify-content: flex-end; align-items: center; gap: 9px; padding: 0 0 11px; margin: 18px 0 15px; border-bottom: 1px solid #d6dfeb; }
+    .toolbar-filters { display: flex; gap: 7px; }
+    .search-field { position: relative; display: block; min-width: 0; width: 225px; border: 1px solid #ccd9ed; border-radius: 7px; background: #f3f6fc; }
+    .search-field:focus-within { box-shadow: inset 0 0 0 2px #9db4e4; }
+    .search-icon { position: absolute; width: 12px; height: 12px; left: 12px; top: 50%; translate: 0 -58%; color: #516584; border: 1.5px solid currentColor; border-radius: 50%; pointer-events: none; }
+    .search-icon::after { content: ""; position: absolute; left: 9px; top: 9px; width: 6px; height: 1.5px; border-radius: 4px; background: currentColor; rotate: 45deg; }
+    .control { width: 100%; min-width: 0; color: var(--ink); background: transparent; border: 0; padding: 8px 10px; font-size: 13px; }
+    .search { height: 100%; min-height: 36px; padding: 4px 9px 4px 33px; font-size: 13px; outline: none; }
+    .search:focus-visible { outline: none; }
+    .search::placeholder { color: #5b6d88; }
+    .filter-field { position: relative; width: 145px; min-width: 0; }
+    .filter-field > summary { display: block; position: relative; min-height: 38px; padding: 9px 25px 9px 10px; border: 1px solid #ccd9ed; border-radius: 7px; background: #f8fafc; list-style: none; font-size: 13px; cursor: pointer; }
+    .filter-field > summary::-webkit-details-marker { display: none; }
+    .filter-field > summary::after { content: ""; position: absolute; top: calc(50% - 4px); right: 12px; width: 6px; height: 6px; border: solid #536682; border-width: 0 1px 1px 0; rotate: 45deg; transition: rotate .2s; }
+    .filter-field[open] > summary { color: #24477f; background: #eaf0fb; }
+    .filter-field[open] > summary::after { rotate: 225deg; }
+    .filter-label { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .filter-options { position: absolute; top: calc(100% + 6px); left: 0; min-width: 172px; width: max-content; max-width: calc(100vw - 24px); max-height: 260px; padding: 5px; overflow: auto; background: #fff; border: 1px solid #d5e0f1; border-radius: 9px; box-shadow: 0 9px 26px #142e6d23; }
+    .filter-choice { display: flex; align-items: center; gap: 7px; padding: 5px 8px; border-radius: 4px; cursor: pointer; font-size: 13px; }
+    .filter-choice:hover { background: #edf3ff; }
+    .filter-choice input { accent-color: #3261c4; margin: 0; }
+    .toolbar-actions { display: flex; justify-content: flex-end; align-items: center; gap: 7px; }
+    .reset, .return { padding: 7px 10px; border: 1px solid transparent; border-radius: 7px; white-space: nowrap; font-size: 12px; transition: background .2s; }
+    .reset { color: #40516d; background: #e5ecf8; border-color: #d2deef; }
+    .reset:hover { background: #d9e4f5; }
+    .return { color: #fff; background: #243e70; font-weight: 650; }
+    .return:hover { background: #34558d; }
+    .close { background: var(--white); border: 1px solid var(--line); padding: 8px 12px; border-radius: 9px; white-space: nowrap; font-size: 13px; transition: background .2s; }
+    .close:hover { background: #eaf1ff; }
+    .cards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+    .category { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 142px; min-width: 0; gap: 10px; padding: 20px; border: 1px solid var(--line); border-radius: 16px; text-align: left; background: linear-gradient(135deg,#ffffff 54%,color-mix(in srgb,var(--tone),#fff 96%)); transition: translate .3s var(--ease), border-color .3s, box-shadow .3s; }
+    .category::before { content: ""; position: absolute; z-index: -1; right: -79px; top: -100px; width: 176px; height: 176px; border-radius: 50%; background: color-mix(in srgb,var(--tone),transparent 95%); box-shadow: 0 0 0 15px color-mix(in srgb,var(--tone),transparent 97%); transition: transform .45s var(--ease); }
+    .category:hover { translate: 0 -3px; box-shadow: 0 8px 24px color-mix(in srgb,var(--tone),transparent 91%); border-color: color-mix(in srgb,var(--tone),#fff 77%); }
+    .category:hover::before { transform: scale(1.25) translate(-7px,8px); }
+    .card-title { display: inline-flex; align-items: center; align-self: flex-start; gap: 8px; min-width: 0; color: #3b4860; font: 680 20px/1.32 var(--sans); letter-spacing: -.015em; overflow-wrap: anywhere; }
+    .card-title::before { content: ""; flex: none; width: 8px; height: 8px; border: 2px solid color-mix(in srgb,var(--tone),#8694af 18%); border-radius: 3px; rotate: 45deg; }
+    .card-meta { color: var(--muted); font-size: 12px; font-weight: 520; }
+    .card-heading { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; min-width: 0; }
+    .card-previews { display: none; }
+    #home-cards .category { min-height: 218px; justify-content: flex-start; }
+    #home-cards .card-heading { width: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 0 23px 10px 1px; border-bottom: 1px solid color-mix(in srgb,var(--tone),#e8edf4 90%); }
+    #home-cards .card-meta { margin-left: auto; font-size: 11px; }
+    #home-cards .card-previews { display: grid; gap: 9px; width: 100%; }
+    .preview-line { display: block; min-width: 0; overflow: hidden; border: 1px solid #dce4ee; border-radius: 11px; background: #fff; box-shadow: 0 1px 2px #1a315008; transition: border-color .25s; }
+    .preview-line:hover { border-color: color-mix(in srgb,var(--tone),#dce4ee 68%); background: #fff; }
+    .preview-title, .story strong { display: block; color: #15233c; font: 720 16px/1.35 var(--sans); overflow-wrap: anywhere; }
+    .preview-title { padding: 13px 12px 12px; }
+    .metadata { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+    .meta-chip { display: inline-block; max-width: 100%; padding: 2px 5px; border-radius: 999px; font-size: 10px; line-height: 1.35; overflow-wrap: anywhere; }
+    .metadata-row { gap: 4px; background: #f7f8fb; border-top: 1px solid #edf0f5; }
+    .preview-line .metadata-row { padding: 5px 12px 6px; }
+    .story .metadata-row { margin-top: 10px; padding: 5px 7px; border-radius: 4px; }
+    .meta-chip.date { background: #eff2f6; color: #4e5a70; font-variant-numeric: tabular-nums; }
+    .meta-chip.column { background: #edf4f5; color: #3b606b; }
+    .meta-chip.subject { background: #eff1f8; color: #4c597f; }
+    .score { display: inline-flex; align-items: center; gap: 3px; color: #465783; background: #eaf0fa; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .metadata-row .meta-chip { padding: 1px 4.5px; font-size: 9.5px; color: #596477; background: #edf0f4; font-weight: 500; }
+    .preview-line .meta-chip.column { display: none; }
+    .preview-line .meta-chip.score { color: #514a78; background: #eeecf8; }
+    .preview-line .meta-chip.date { color: #455c78; background: #eaf0f8; }
+    .preview-line .meta-chip.subject { color: #39594f; background: #e8f2ee; }
+    .story .meta-chip.score { color: #53318f; background: #eee5ff; }
+    .story .meta-chip.date { color: #264d88; background: #e2eeff; }
+    .story .meta-chip.column { color: #79450f; background: #fff0d6; }
+    .story .meta-chip.subject { color: #245e48; background: #e0f3e8; }
+    .story .meta-chip.photo-count { color: #75425d; background: #f7e8f0; }
+    .score::before { content: ""; width: 9px; height: 7px; background: linear-gradient(90deg,#798da9 calc(var(--score) * 1%),#d2dae6 0); clip-path: polygon(0 64%,24% 64%,24% 100%,0 100%,0 64%,38% 33%,62% 33%,62% 100%,38% 100%,38% 33%,76% 0,100% 0,100% 100%,76% 100%,76% 0); }
+    .category .arrow { position: absolute; bottom: 14px; right: 15px; color: #69758b; font-size: 15px; line-height: 1; transition: translate .3s var(--ease), color .2s; }
+    .category:hover .arrow, .category:focus-visible .arrow { translate: 3px 0; color: var(--ink); }
+    #home-cards .category .arrow { top: 22px; bottom: auto; }
+    .workspace { --pane-height: 568px; display: grid; grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+    .list-pane, .right-pane { position: relative; height: var(--pane-height); min-width: 0; }
+    .list-pane { display: flex; flex-direction: column; background: var(--white); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 12px 29px #24427812; }
+    .active-mount .category { min-height: 101px; width: 100%; background: linear-gradient(113deg,#101938,color-mix(in srgb,var(--tone),#111f4e 54%)); border-color: transparent; color: #f9fbff; border-radius: 17px 17px 4px 4px; padding: 15px 21px; gap: 5px; cursor: default; translate: none; }
+    .active-mount .category .card-title { color: #ecf4ff; }
+    .active-mount .category .card-title::before { border-color: #a0b6ee; }
+    .active-mount .category .card-meta { color: #dce5fb; }
+    .active-mount .category .arrow { visibility: hidden; }
+    .list-content { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; border-radius: 0 0 17px 17px; }
+    .story { display: block; width: 100%; min-width: 0; border: 0; border-bottom: 1px solid #edf0f7; border-left: 3px solid transparent; background: transparent; padding: 16px 18px; text-align: left; transition: background .25s, border-color .25s; }
+    .story:hover, .story[aria-current="true"] { background: #eaf1ff; border-left-color: #3564e5; }
+    .story strong { margin: 0 0 7px; }
+    .story-original { display: block; margin-top: 7px; color: #56627a; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+    .right-cards { grid-template-columns: repeat(2,minmax(0,1fr)); max-height: 100%; padding: 0 1px 7px; overflow: auto; }
+    .workspace.is-shuffling .right-cards { overflow: visible; }
+    .right-cards .category { min-height: 122px; padding: 15px 13px; }
+    .right-cards .arrow { right: 12px; bottom: 11px; }
+    .drawer-clip { position: absolute; z-index: 3; inset: 0; overflow: clip; pointer-events: none; border-radius: 18px; }
+    .drawer { position: absolute; z-index: 3; inset: 0; display: flex; flex-direction: column; background: var(--white); border: 1px solid #cbdaf6; border-radius: 18px; visibility: hidden; opacity: .5; transform: translateX(104%) scale(.96); transform-origin: right center; filter: blur(8px); transition: transform .68s var(--ease), opacity .48s, filter .5s, visibility 0s linear .68s; }
+    .drawer.is-open { transform: none; opacity: 1; filter: none; visibility: visible; transition-delay: 0s; pointer-events: auto; }
+    .drawer-bar { padding: 12px 14px 12px 20px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 6px; background: linear-gradient(110deg,#ecf2ff,#f4fbff); color: #193c8f; font-size: 12px; font-weight: 700; }
+    .close { padding: 5px 9px; border-color: #d4ddf6; font-size: 12px; }
+    .drawer-content { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 22px 25px 28px; }
+    .detail-label { margin: 0 0 5px; color: #405477; font-size: 12px; font-weight: 720; }
+    .drawer h3 { margin: 0 0 10px; font: 790 clamp(20px,2.5vw,31px)/1.26 var(--sans); overflow-wrap: anywhere; letter-spacing: -.024em; }
+    .detail-header-tags { gap: 6px; margin: 0 0 16px; }
+    .detail-header-tags .meta-chip { padding: 3px 8px; font-size: 11px; }
+    .detail-header-tags .date { background: #e2eeff; color: #264d88; }
+    .detail-header-tags .column { background: #fff0d6; color: #79450f; }
+    .detail-actions { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-inline-start: auto; }
+    .detail-action { display: inline-block; padding: 4px 7px; border: 1px solid #dce6f8; border-radius: 6px; background: #f4f7ff; color: #2855a2; font: 650 11px/1.35 var(--sans); text-decoration: none; white-space: nowrap; }
+    .detail-action:hover { background: #e7efff; }
+    .ai-brief { margin: 0 0 16px; padding: 10px 12px; border: 1px solid #dbe5f4; border-radius: 10px; background: #f6f9ff; }
+    .ai-brief-title { margin: 0 0 6px; color: #294e99; font-size: 13px; font-weight: 760; }
+    .detail-facts { display: grid; grid-template-columns: minmax(0,.84fr) minmax(0,1.16fr); gap: 7px 12px; margin: 0; }
+    .detail-fact { min-width: 0; }
+    .detail-fact dt { margin: 0 0 3px; color: #3d5273; font-size: 11px; font-weight: 720; }
+    .detail-fact dd { margin: 0; color: var(--ink); font-size: 13px; overflow-wrap: anywhere; }
+    .brief-headline, .brief-summary { grid-column: 1/-1; }
+    .brief-headline { padding-bottom: 6px; border-bottom: 1px solid #e0e8f4; }
+    .brief-headline dd { font-size: 16px; font-weight: 730; }
+    .brief-summary { padding-top: 6px; border-top: 1px solid #e0e8f4; }
+    .brief-summary dd { line-height: 1.55; }
+    .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+    .tag { background: #eaf0ff; color: #21458a; padding: 3px 8px; font-size: 11px; border-radius: 999px; }
+    .article-body { overflow-wrap: anywhere; line-height: 1.85; }
+    .article-body p { margin: 0 0 12px; }
+    .article-gallery { margin-top: 17px; }
+    .article-picture { max-width: 460px; margin: 14px auto 0; }
+    .article-picture a { display: block; color: #2855ad; font-size: 12px; text-align: center; }
+    .article-picture img { display: block; width: auto; max-width: 100%; height: auto; max-height: 300px; margin: auto; border-radius: 9px; object-fit: contain; }
+    .empty { padding: 13px 19px; color: var(--muted); }
+    @media (max-width: 800px) {
+      .frame { padding: 15px 16px 26px; }
+      .hero { min-height: 163px; padding: 21px 26px; border-radius: 18px; }
+      .controls { flex-wrap: wrap; }
+      #home-cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .workspace { gap: 10px; }
+      .right-cards { grid-template-columns: 1fr; }
+      .right-cards .category { min-height: 85px; }
+    }
+    @media (max-width: 500px) {
+      .frame { padding: 10px 10px 22px; }
+      .institution { font-size: 14px; }
+      .hero { gap: 12px; }
+      .hero-art { opacity: .57; right: -27%; }
+      .hero-summary { margin: 0; }
+      .controls { margin: 12px 0 15px; gap: 8px; }
+      .toolbar-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); width: 100%; }
+      .filter-field { width: auto; }
+      .filter-field > summary { padding-left: 9px; padding-right: 20px; font-size: 12px; }
+      .filter-field > summary::after { right: 8px; }
+      .filter-field + .filter-field .filter-options { left: auto; right: 0; }
+      .search-field { flex: 1; }
+      .reset, .return { padding-inline: 6px; }
+      .search { font-size: 13px; }
+      .cards { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+      #home-cards { grid-template-columns: 1fr; }
+      #home-cards .category { min-height: 0; padding: 14px 13px; }
+      .category { padding: 12px 9px; min-height: 92px; }
+      .category .arrow { right: 12px; bottom: 10px; }
+      #home-cards .category .arrow { top: 15px; }
+      .workspace { grid-template-columns: minmax(0,.86fr) minmax(0,1fr); gap: 6px; }
+      .right-cards { grid-template-columns: 1fr; }
+      .active-mount .category, .story { padding: 9px 7px; }
+      .story-original { font-size: 11px; }
+      .drawer-content { padding: 13px 8px; font-size: 13px; }
+      .drawer-bar { padding: 6px; }
+      .drawer h3 { font-size: 18px; }
+      .ai-brief { padding: 8px 8px; }
+      .detail-facts { grid-template-columns: minmax(0,1fr); }
+      .detail-actions { margin-inline-start: 0; }
+      .article-picture img { max-height: 210px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="frame">
+    <section class="hero" aria-labelledby="issue-title">
+      <div class="hero-art" aria-hidden="true"></div>
+      <div><p class="hero-kicker"><span class="institution">河北开放大学</span><span class="period" id="brief-year"></span></p><h1 id="issue-title">新闻简报</h1></div>
+      <p id="summary" class="hero-summary"></p>
+    </section>
+    <form class="controls" id="filters" role="search">
+      <div class="toolbar-filters">
+        <details class="filter-field" id="subject"><summary><span class="filter-label">全部主体</span></summary><div class="filter-options" role="group" aria-label="筛选新闻主体"></div></details>
+        <details class="filter-field" id="column"><summary><span class="filter-label">全部栏目</span></summary><div class="filter-options" role="group" aria-label="筛选官网栏目"></div></details>
+      </div>
+      <label class="search-field"><span class="search-icon" aria-hidden="true"></span><input class="control search" id="query" type="search" placeholder="搜索标题或摘要" aria-label="搜索标题或摘要"></label>
+      <div class="toolbar-actions"><button class="reset" type="reset">重置</button><button id="home" class="return" type="button" hidden>← 全部分类</button></div>
+    </form>
+    <div id="home-cards" class="cards" aria-label="新闻分类卡片"></div>
+    <p id="home-empty" class="empty" hidden>当前条件下没有新闻。</p>
+    <div id="workspace" class="workspace" hidden>
+      <section class="list-pane" aria-label="当前分类新闻">
+        <div id="active-mount" class="active-mount"></div>
+        <div id="news-list" class="list-content"></div>
+      </section>
+      <aside class="right-pane" aria-label="其他分类及详情">
+        <div id="right-cards" class="cards right-cards" aria-label="其他分类"></div>
+        <div class="drawer-clip">
+          <section id="drawer" class="drawer" aria-label="新闻详情" aria-hidden="true" inert>
+            <div class="drawer-bar"><span>新闻详情</span><button class="close" id="close" type="button">关闭 ×</button></div>
+            <article id="drawer-content" class="drawer-content"></article>
+          </section>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <script type="application/json" id="brief-data">
+__HEBOU_BRIEF_DATA__
+  </script>
+  <script>
+    const brief = JSON.parse(document.getElementById('brief-data').textContent);
+    const themeColors = new Map([
+      ['思政引领', '#244cf0'], ['教学活动', '#b9750b'], ['数智教育', '#007d9a'],
+      ['老年教育', '#26875c'], ['社区教育', '#b34e7b'], ['学生风采', '#6454c0']
+    ]);
+    const palette = [...themeColors.values()];
+    const themes = brief.categories.map((name, index) => ({
+      id: `theme-${index}`, name, color: themeColors.get(name) || palette[index % palette.length]
+    }));
+    const themeIds = new Map(themes.map(theme => [theme.name, theme.id]));
+    themes.push({ id: 'unclassified', name: themeIds.has('未分类') ? '未归类新闻' : '未分类', color: '#61708a' });
+
+    const stories = brief.entries.flatMap((entry, entryIndex) =>
+      entry.articles.map((article, articleIndex) => ({
+        id: `${entryIndex}-${articleIndex}`,
+        date: article.published_date,
+        column: entry.column,
+        title: article.title,
+        short: article.short_title,
+        subjects: article.news_subjects,
+        categories: Object.fromEntries(article.categories
+          .filter(category => themeIds.has(category.name))
+          .map(category => [themeIds.get(category.name), category.relevance_score])),
+        summary: article.summary,
+        body: (article.body || '').split(/\r?\n/).filter(line => line.trim()),
+        images: article.images,
+        attachments: article.attachments || [],
+        url: article.url
+      }))
+    );
+
+    const get = id => document.getElementById(id);
+    get('brief-year').textContent = `${brief.year} 年度`;
+    get('summary').textContent = `${brief.categories.length} 个主题 · ${stories.length} 条新闻`;
+    const byId = new Map(stories.map(story => [story.id, story]));
+    const cards = new Map();
+    const filters = get('filters');
+    const drawer = get('drawer');
+    const list = get('news-list');
+    let activeTheme = '';
+    let activeStory = '';
+    let shuffleVersion = 0;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    function textElement(tag, text, className) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      element.textContent = text;
+      return element;
+    }
+
+    function matchingStories(subjects, columns) {
+      const key = get('query').value.trim().toLowerCase();
+      return stories.filter(story => (!key || [story.title, story.short, story.summary].join(' ').toLowerCase().includes(key)) &&
+        (!subjects.length || subjects.some(subject => subject === 'none' ? !story.subjects.length : story.subjects.includes(subject))) &&
+        (!columns.length || columns.includes(story.column)));
+    }
+
+    function includesTheme(story, id) {
+      return id === 'unclassified' ? !Object.keys(story.categories).length : Object.hasOwn(story.categories, id);
+    }
+
+    function rankedStories(items, theme) {
+      return items.filter(story => includesTheme(story, theme)).sort((a, b) =>
+        (b.categories[theme] ?? 0) - (a.categories[theme] ?? 0) || b.date.localeCompare(a.date));
+    }
+
+    function metadata(story, className = '') {
+      const tags = textElement('span', '', `metadata ${className}`);
+      tags.append(textElement('span', story.date, 'meta-chip date'), textElement('span', story.column, 'meta-chip column'));
+      for (const subject of story.subjects) tags.append(textElement('span', subject, 'meta-chip subject'));
+      return tags;
+    }
+
+    function storyMetadata(story, theme) {
+      const row = metadata(story, 'metadata-row');
+      const value = story.categories[theme];
+      if (Number.isFinite(value)) {
+        const score = textElement('span', String(value), 'meta-chip score');
+        score.style.setProperty('--score', value);
+        score.setAttribute('role', 'img');
+        score.setAttribute('aria-label', `本主题相关度 ${value} 分`);
+        score.title = score.getAttribute('aria-label');
+        row.prepend(score);
+      }
+      return row;
+    }
+
+    function addFilterChoices(id, values) {
+      const options = get(id).querySelector('.filter-options');
+      for (const value of new Set(values)) {
+        const label = textElement('label', '', 'filter-choice');
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.value = value;
+        label.append(input, textElement('span', value === 'none' ? '无主体' : value));
+        options.append(label);
+      }
+    }
+
+    function filterSelection(id, name) {
+      const menu = get(id);
+      const selected = [...menu.querySelectorAll('input:checked')];
+      menu.querySelector('.filter-label').textContent = selected.length > 1 ? `${name} · ${selected.length}项` :
+        selected[0]?.parentElement.textContent || `全部${name}`;
+      return selected.map(input => input.value);
+    }
+
+    for (const theme of themes) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'category';
+      button.dataset.theme = theme.id;
+      button.style.setProperty('--tone', theme.color);
+      const heading = textElement('span', '', 'card-heading');
+      heading.append(textElement('span', theme.name, 'card-title'), textElement('span', '', 'card-meta'));
+      button.append(heading, textElement('span', '', 'card-previews'));
+      const arrow = textElement('span', '→', 'arrow');
+      arrow.setAttribute('aria-hidden', 'true');
+      button.append(arrow);
+      button.addEventListener('click', () => selectTheme(theme.id));
+      cards.set(theme.id, button);
+      get('home-cards').append(button);
+    }
+
+    function moveCards() {
+      const version = ++shuffleVersion;
+      const before = new Map();
+      for (const [id, card] of cards) before.set(id, card.getBoundingClientRect());
+      get('home-cards').hidden = Boolean(activeTheme);
+      get('workspace').hidden = !activeTheme;
+      get('home').hidden = !activeTheme;
+      for (const [id, card] of cards) {
+        const selected = id === activeTheme;
+        card.getAnimations().forEach(animation => animation.cancel());
+        card.setAttribute('aria-pressed', String(selected));
+        const mount = !activeTheme ? 'home-cards' : selected ? 'active-mount' : 'right-cards';
+        get(mount).append(card);
+      }
+      const workspace = get('workspace');
+      workspace.classList.toggle('is-shuffling', !motion.matches);
+      if (motion.matches) return;
+      const moves = [];
+      let stagger = 0;
+      for (const [id, card] of cards) {
+        const first = before.get(id);
+        const last = card.getBoundingClientRect();
+        if (!first.width || !last.width) continue;
+        const dx = first.left - last.left;
+        const dy = first.top - last.top;
+        const transform = `translate(${dx}px,${dy}px) scale(${first.width / last.width},${first.height / last.height})`;
+        const overshoot = `translate(${-dx * .022}px,${-dy * .022}px) scale(1.012)`;
+        const duration = id === activeTheme ? 730 : 640;
+        const delay = id === activeTheme ? 0 : 38 + stagger++ * 27;
+        moves.push(card.animate([
+          { transform, transformOrigin: 'top left', easing: 'cubic-bezier(.21,.85,.21,1)' },
+          { transform: overshoot, transformOrigin: 'top left', offset: .79, easing: 'cubic-bezier(.2,.75,.28,1)' },
+          { transform: 'none', transformOrigin: 'top left' }
+        ], { duration, delay, fill: 'backwards' }).finished);
+      }
+      Promise.allSettled(moves).then(() => {
+        if (shuffleVersion === version) workspace.classList.remove('is-shuffling');
+      });
+    }
+
+    function selectTheme(id) {
+      if (id === activeTheme) return;
+      closeDrawer(false);
+      activeTheme = id;
+      moveCards();
+      renderResults();
+      list.scrollTop = 0;
+      if (activeTheme) enter([...list.children], 14, 180, 54);
+    }
+
+    function enter(elements, distance, delay, stagger) {
+      if (motion.matches) return;
+      elements.forEach((element, index) => {
+        element.animate([
+          { opacity: 0, transform: `translateY(${distance}px)` },
+          { opacity: 1, transform: 'none' }
+        ], { duration: 430, delay: delay + index * stagger, fill: 'backwards', easing: 'cubic-bezier(.22,.8,.25,1)' });
+      });
+    }
+
+    function renderResults() {
+      const matches = matchingStories(filterSelection('subject', '主体'), filterSelection('column', '栏目'));
+      get('home-empty').hidden = Boolean(activeTheme) || matches.length > 0;
+      for (const [id, card] of cards) {
+        const ranked = rankedStories(matches, id);
+        card.hidden = ranked.length === 0;
+        card.querySelector('.card-meta').textContent = `${ranked.length} 条新闻`;
+        const preview = card.querySelector('.card-previews');
+        preview.replaceChildren(...ranked.slice(0, 2).map(story => {
+          const line = textElement('span', '', 'preview-line');
+          line.dataset.previewStory = story.id;
+          line.append(textElement('span', story.short, 'preview-title'), storyMetadata(story, id));
+          return line;
+        }));
+      }
+      if (!activeTheme) return;
+      const visible = rankedStories(matches, activeTheme);
+      if (activeStory && !visible.some(story => story.id === activeStory)) closeDrawer(false);
+      const scrolled = list.scrollTop;
+      list.replaceChildren();
+      for (const story of visible) {
+        const row = document.createElement('button');
+        row.className = 'story';
+        row.type = 'button';
+        row.dataset.story = story.id;
+        if (story.id === activeStory) row.setAttribute('aria-current', 'true');
+        const labels = storyMetadata(story, activeTheme);
+        if (story.images?.length) labels.append(textElement('span', `${story.images.length}张图`, 'meta-chip photo-count'));
+        row.append(textElement('strong', story.short), textElement('span', story.title, 'story-original'), labels);
+        row.addEventListener('click', () => showStory(story.id));
+        list.append(row);
+      }
+      if (!visible.length) list.append(textElement('p', '当前条件下没有新闻。', 'empty'));
+      list.scrollTop = scrolled;
+    }
+
+    function detailField(label, value, className = '') {
+      const field = textElement('div', '', `detail-fact ${className}`);
+      const description = textElement('dd', '');
+      description.append(value);
+      field.append(textElement('dt', label), description);
+      return field;
+    }
+
+    function sourceLink(url, label, className) {
+      if (!/^https?:\/\//i.test(url || '')) return null;
+      const link = textElement('a', label, className);
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      return link;
+    }
+
+    function articlePicture(url, index) {
+      const figure = textElement('figure', '', 'article-picture');
+      const link = textElement('a', '');
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      const image = document.createElement('img');
+      image.alt = `新闻正文图片 ${index + 1}`;
+      image.loading = 'lazy';
+      image.addEventListener('error', () => link.replaceChildren('打开原图'), { once: true });
+      image.src = url;
+      link.append(image);
+      figure.append(link);
+      return figure;
+    }
+
+    function drawerJump(label, target, content) {
+      const button = textElement('button', label, 'detail-action');
+      button.type = 'button';
+      target.tabIndex = -1;
+      button.addEventListener('click', () => {
+        const top = content.scrollTop + target.getBoundingClientRect().top - content.getBoundingClientRect().top - 8;
+        target.focus({ preventScroll: true });
+        content.scrollTo({ top, behavior: motion.matches ? 'auto' : 'smooth' });
+      });
+      return button;
+    }
+
+    function showStory(id) {
+      const story = byId.get(id);
+      const wasOpen = drawer.classList.contains('is-open');
+      activeStory = id;
+      const content = get('drawer-content');
+      const tags = textElement('div', '', 'tags');
+      const classified = themes.filter(theme => Number.isFinite(story.categories[theme.id]));
+      classified.sort((a, b) => story.categories[b.id] - story.categories[a.id]);
+      for (const theme of classified) tags.append(textElement('span', `${theme.name} · ${story.categories[theme.id]} 分`, 'tag'));
+      if (!classified.length) tags.append(textElement('span', '未分类', 'tag'));
+      const facts = textElement('dl', '', 'detail-facts');
+      facts.append(
+        detailField('短标题', story.short, 'brief-headline'),
+        detailField('新闻主体', story.subjects.join('、') || '未标记'),
+        detailField('主题分类与相关度', tags),
+        detailField('内容提炼', story.summary || '暂无', 'brief-summary')
+      );
+      const brief = textElement('section', '', 'ai-brief');
+      brief.append(textElement('h4', 'AI 新闻简报', 'ai-brief-title'), facts);
+      const headline = textElement('header', '');
+      const headlineTags = textElement('div', '', 'metadata detail-header-tags');
+      headlineTags.append(
+        textElement('span', `发布日期：${story.date}`, 'meta-chip date'),
+        textElement('span', `官网栏目：${story.column}`, 'meta-chip column')
+      );
+      headline.append(textElement('h3', story.title), headlineTags);
+      const body = textElement('section', '', 'article-body');
+      body.id = 'detail-original';
+      body.append(textElement('h4', '原文正文', 'detail-label'));
+      for (const paragraph of story.body) body.append(textElement('p', paragraph));
+      story.attachments.forEach((url, index) => {
+        const link = sourceLink(url, `查看附件 ${index + 1}`, 'detail-action');
+        if (link) {
+          const line = textElement('p', '');
+          line.append(link);
+          body.append(line);
+        }
+      });
+      const actions = textElement('div', '', 'detail-actions');
+      actions.append(drawerJump('查看原文', body, content));
+      const official = sourceLink(story.url, '查看原链接', 'detail-action');
+      if (official) actions.append(official);
+      const images = (story.images || []).filter(url => /^https?:\/\//i.test(url));
+      const gallery = textElement('section', '', 'article-gallery');
+      if (images.length) {
+        gallery.append(textElement('h4', '原文图片', 'detail-label'));
+        images.forEach((url, index) => gallery.append(articlePicture(url, index)));
+        actions.append(drawerJump('查看图片', gallery, content));
+      }
+      headlineTags.append(actions);
+      content.replaceChildren(headline, brief, body);
+      if (images.length) content.append(gallery);
+      content.scrollTop = 0;
+      drawer.classList.add('is-open');
+      drawer.inert = false;
+      drawer.setAttribute('aria-hidden', 'false');
+      get('right-cards').inert = true;
+      highlightStory();
+      enter([...content.children], wasOpen ? 8 : 15, wasOpen ? 0 : 175, wasOpen ? 25 : 45);
+    }
+
+    function highlightStory() {
+      for (const row of list.querySelectorAll('.story')) {
+        if (row.dataset.story === activeStory) row.setAttribute('aria-current', 'true');
+        else row.removeAttribute('aria-current');
+      }
+    }
+
+    function closeDrawer(restoreFocus = true) {
+      if (restoreFocus && drawer.contains(document.activeElement)) list.querySelector('[aria-current="true"]')?.focus({ preventScroll: true });
+      activeStory = '';
+      drawer.classList.remove('is-open');
+      drawer.inert = true;
+      drawer.setAttribute('aria-hidden', 'true');
+      get('right-cards').inert = false;
+      highlightStory();
+    }
+
+    const subjects = stories.flatMap(story => story.subjects);
+    const citySubjects = ['石家庄', '唐山', '秦皇岛', '邯郸', '邢台', '保定', '张家口', '承德', '沧州', '廊坊', '衡水']
+      .map(city => `${city}开放大学`);
+    const prioritySubjects = ['体系', '省校', ...citySubjects];
+    addFilterChoices('subject', [...prioritySubjects, ...subjects, 'none']);
+    addFilterChoices('column', brief.entries.map(entry => entry.column));
+    const filterMenus = [...filters.querySelectorAll('details')];
+    for (const menu of filterMenus) {
+      menu.addEventListener('toggle', () => {
+        if (menu.open) for (const other of filterMenus) if (other !== menu) other.open = false;
+      });
+    }
+    document.addEventListener('click', event => {
+      for (const menu of filterMenus) if (!menu.contains(event.target)) menu.open = false;
+    });
+    filters.addEventListener('submit', event => event.preventDefault());
+    filters.addEventListener('input', renderResults);
+    filters.addEventListener('reset', () => requestAnimationFrame(renderResults));
+    get('home').addEventListener('click', () => selectTheme(''));
+    get('close').addEventListener('click', () => closeDrawer());
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      const menu = filterMenus.find(item => item.open);
+      if (menu) {
+        menu.open = false;
+        menu.querySelector('summary').focus();
+      } else if (activeStory) closeDrawer();
+    });
+    renderResults();
+  </script>
+</body>
+</html>

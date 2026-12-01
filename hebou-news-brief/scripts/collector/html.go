@@ -1,0 +1,359 @@
+package main
+
+import (
+	"fmt"
+	"net/url"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+
+	"golang.org/x/net/html"
+)
+
+var (
+	permalinkPattern = regexp.MustCompile(`^/info/[^/]+/[^/]+\.html?$`)
+	datePattern      = regexp.MustCompile(`\b(\d{4})[-./年]\s*(\d{1,2})[-./月]\s*(\d{1,2})`)
+	labelDatePattern = regexp.MustCompile(`(?:发布时间|发布日期|发稿时间|发布于)\s*[:：]?\s*(\d{4}[-./年]\s*\d{1,2}[-./月]\s*\d{1,2})`)
+	emptyPattern     = regexp.MustCompile(`共\s*0\s*条|暂无(?:内容|数据|记录)`)
+	pagePattern      = regexp.MustCompile(`^\d+\.html?$`)
+)
+
+type listing struct {
+	items      []article
+	pages      []string
+	recognized bool
+}
+
+func parseListing(doc *html.Node, base string, scope *url.URL) listing {
+	var out listing
+	content := first(doc, func(n *html.Node) bool { return hasClass(n, "n_news_detail") })
+	if content == nil {
+		content = first(doc, func(n *html.Node) bool { return hasClass(n, "n_right") || n.Data == "main" })
+	}
+	if content == nil {
+		content = doc
+	}
+	for _, a := range selectNodes(content, func(n *html.Node) bool { return n.Data == "a" }) {
+		addr := resolveURL(base, attr(a, "href"))
+		if addr == "" || addr == base {
+			continue
+		}
+		if withinClass(a, "p_next", "p_pages") || attr(a, "rel") == "next" {
+			continue
+		}
+		if scopedChild(addr, scope) {
+			out.pages = append(out.pages, addr)
+			out.recognized = true
+			continue
+		}
+		if !withinClass(a, "list_box_21", "list_box_20", "list_box_12") && (content == doc || !isPermalink(addr)) {
+			continue
+		}
+		if sameHost(addr, scope) && withinClass(a, "pic22") {
+			continue
+		}
+		titleNode := first(a, func(n *html.Node) bool { return n.Data == "h5" || n.Data == "h4" })
+		title := choose(nodeText(titleNode), attr(a, "title"), nodeText(a))
+		if title == "" {
+			continue
+		}
+		date := listDate(a)
+		item := article{URL: addr, Title: title, Date: date}
+		if date != "" {
+			item.DateSource = "listing"
+		}
+		out.items = append(out.items, item)
+		out.recognized = true
+	}
+	for _, a := range selectNodes(doc, func(n *html.Node) bool {
+		return n.Data == "a" && (withinClass(n, "p_next", "p_pages") || attr(n, "rel") == "next")
+	}) {
+		if addr := resolveURL(base, attr(a, "href")); addr != "" && addr != base && sameHost(addr, scope) {
+			out.pages = append(out.pages, addr)
+		}
+	}
+	navigation := first(doc, func(n *html.Node) bool { return attr(n, "id") == "sub_nav_content" })
+	for _, a := range selectNodes(navigation, func(n *html.Node) bool { return n.Data == "a" }) {
+		addr := resolveURL(base, attr(a, "href"))
+		if addr != base && scopedChild(addr, scope) {
+			out.pages = append(out.pages, addr)
+			out.recognized = true
+		}
+	}
+	out.recognized = out.recognized || emptyPattern.MatchString(nodeText(content))
+	return out
+}
+
+func listDate(a *html.Node) string {
+	n := first(a, func(n *html.Node) bool { return hasClass(n, "time") || n.Data == "time" })
+	if n == nil && a.Parent != nil && a.Parent.Data == "li" {
+		n = first(a.Parent, func(n *html.Node) bool { return hasClass(n, "time") || n.Data == "time" })
+	}
+	if n == nil {
+		return ""
+	}
+	day := first(n, func(n *html.Node) bool { return n.Data == "h3" })
+	month := first(n, func(n *html.Node) bool { return n.Data == "h6" })
+	if day != nil && month != nil {
+		return parseDate(nodeText(month) + "-" + nodeText(day))
+	}
+	return parseDate(choose(attr(n, "datetime"), nodeText(n)))
+}
+
+func extractArticle(doc *html.Node, item article, finalURL string) (article, string) {
+	item.URL = finalURL
+	root := first(doc, func(n *html.Node) bool { return hasClass(n, "ar_article_box") })
+	if root == nil {
+		root = first(doc, func(n *html.Node) bool { return hasClass(n, "n_news_detail") })
+	}
+	if root == nil {
+		root = doc
+	}
+	official := articleBody(doc, true) != nil || isPermalink(finalURL) && root != doc
+	title := first(root, func(n *html.Node) bool { return n.Data == "h1" || (official && n.Data == "h3") })
+	item.Title = choose(nodeText(title), meta(doc, "og:title"), item.Title, nodeText(first(doc, func(n *html.Node) bool { return n.Data == "title" })))
+	if date := articleDate(doc, root); date != "" {
+		item.Date, item.DateSource = date, "article"
+	}
+	content := articleBody(doc, official)
+	if content == nil {
+		return item, "未识别新闻正文区域"
+	}
+	item.Body = nodeText(content)
+	for _, img := range selectNodes(content, func(n *html.Node) bool { return n.Data == "img" }) {
+		addr := choose(resolveURL(finalURL, attr(img, "data-src")), resolveURL(finalURL, attr(img, "data-original")), resolveURL(finalURL, attr(img, "src")))
+		if addr != "" && !contains(item.Images, addr) {
+			item.Images = append(item.Images, addr)
+		}
+	}
+	for _, a := range selectNodes(content, func(n *html.Node) bool {
+		return n.Data == "a" || n.Data == "iframe" || n.Data == "embed" || n.Data == "object" || n.Data == "script" && attr(n, "name") == "_videourl"
+	}) {
+		addr := resolveURL(finalURL, choose(attr(a, "href"), attr(a, "src"), attr(a, "data"), attr(a, "vurl")))
+		if addr != "" && (a.Data != "a" || isAttachment(addr)) && !contains(item.Attachments, addr) {
+			item.Attachments = append(item.Attachments, addr)
+		}
+	}
+	if item.Body == "" && len(item.Images) == 0 && len(item.Attachments) == 0 {
+		return item, "未取得正文文字、图片或附件链接"
+	}
+	return item, ""
+}
+
+func articleBody(doc *html.Node, strict bool) *html.Node {
+	for _, match := range []func(*html.Node) bool{
+		func(n *html.Node) bool { return hasClass(n, "v_news_content") },
+		func(n *html.Node) bool {
+			return strings.HasPrefix(attr(n, "id"), "vsb_content") || hasClass(n, "ar_article")
+		},
+	} {
+		if n := first(doc, match); n != nil {
+			return n
+		}
+	}
+	if strict {
+		return nil
+	}
+	for _, n := range selectNodes(doc, func(n *html.Node) bool {
+		return n.Data == "article" || attr(n, "itemprop") == "articleBody" || hasClass(n, "article-content", "article-body", "articleContent", "TRS_Editor", "content_article", "min_con_text")
+	}) {
+		if first(n, func(n *html.Node) bool {
+			return n.Data == "p" || n.Data == "img" || n.Data == "iframe" || n.Data == "embed" || n.Data == "object" || n.Data == "a" && isPDFLink(attr(n, "href"))
+		}) != nil {
+			return n
+		}
+	}
+	return nil
+}
+
+func articleDate(doc, root *html.Node) string {
+	if m := labelDatePattern.FindStringSubmatch(nodeText(root)); m != nil {
+		return parseDate(m[1])
+	}
+	for _, key := range []string{"article:published_time", "pubdate", "publishdate", "datePublished"} {
+		if date := parseDate(meta(doc, key)); date != "" {
+			return date
+		}
+	}
+	stamp := first(root, func(n *html.Node) bool { return n.Data == "time" && attr(n, "datetime") != "" })
+	return parseDate(attr(stamp, "datetime"))
+}
+
+func parseDate(raw string) string {
+	m := datePattern.FindStringSubmatch(raw)
+	if m == nil {
+		return ""
+	}
+	year, _ := strconv.Atoi(m[1])
+	month, _ := strconv.Atoi(m[2])
+	day, _ := strconv.Atoi(m[3])
+	date := fmt.Sprintf("%04d-%02d-%02d", year, month, day)
+	if _, err := time.Parse("2006-01-02", date); err != nil {
+		return ""
+	}
+	return date
+}
+
+func resolveURL(base, href string) string {
+	if strings.TrimSpace(href) == "" || strings.HasPrefix(href, "#") {
+		return ""
+	}
+	u, err := url.Parse(strings.TrimSpace(href))
+	if err != nil {
+		return ""
+	}
+	if base != "" {
+		origin, _ := url.Parse(base)
+		u = origin.ResolveReference(u)
+	}
+	if (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil {
+		return ""
+	}
+	u.Host, u.Fragment = strings.ToLower(u.Host), ""
+	return u.String()
+}
+
+func sameHost(addr string, scope *url.URL) bool {
+	u, err := url.Parse(addr)
+	return err == nil && u.Host == scope.Host
+}
+
+func scopedChild(addr string, scope *url.URL) bool {
+	u, err := url.Parse(addr)
+	if err != nil || u.Host != scope.Host || !(strings.HasSuffix(u.Path, ".htm") || strings.HasSuffix(u.Path, ".html")) {
+		return false
+	}
+	prefix := strings.TrimSuffix(strings.TrimSuffix(scope.Path, ".html"), ".htm") + "/"
+	return strings.HasPrefix(u.Path, prefix) && !pagePattern.MatchString(u.Path[strings.LastIndex(u.Path, "/")+1:])
+}
+
+func isPermalink(addr string) bool {
+	u, err := url.Parse(addr)
+	return err == nil && permalinkPattern.MatchString(u.Path)
+}
+
+func isAttachment(addr string) bool {
+	u, _ := url.Parse(addr)
+	p := strings.ToLower(u.Path)
+	return strings.HasSuffix(p, ".pdf") || strings.HasSuffix(p, ".doc") || strings.HasSuffix(p, ".docx") || strings.HasSuffix(p, ".xlsx") || strings.Contains(p, "/system/_content/download.jsp")
+}
+
+func isPDFLink(addr string) bool {
+	u, err := url.Parse(addr)
+	return err == nil && strings.HasSuffix(strings.ToLower(u.Path), ".pdf")
+}
+
+func choose(values ...string) string {
+	for _, s := range values {
+		if strings.TrimSpace(s) != "" {
+			return strings.TrimSpace(s)
+		}
+	}
+	return ""
+}
+
+func attr(n *html.Node, key string) string {
+	if n != nil {
+		for _, a := range n.Attr {
+			if a.Key == key {
+				return a.Val
+			}
+		}
+	}
+	return ""
+}
+
+func meta(doc *html.Node, key string) string {
+	n := first(doc, func(n *html.Node) bool {
+		return n.Data == "meta" && (attr(n, "name") == key || attr(n, "property") == key || attr(n, "itemprop") == key)
+	})
+	return attr(n, "content")
+}
+
+func hasClass(n *html.Node, classes ...string) bool {
+	for _, class := range strings.Fields(attr(n, "class")) {
+		if contains(classes, class) {
+			return true
+		}
+	}
+	return false
+}
+
+func withinClass(n *html.Node, classes ...string) bool {
+	for ; n != nil; n = n.Parent {
+		if hasClass(n, classes...) {
+			return true
+		}
+	}
+	return false
+}
+
+func first(n *html.Node, match func(*html.Node) bool) *html.Node {
+	if n == nil {
+		return nil
+	}
+	if n.Type == html.ElementNode && match(n) {
+		return n
+	}
+	for child := n.FirstChild; child != nil; child = child.NextSibling {
+		if hit := first(child, match); hit != nil {
+			return hit
+		}
+	}
+	return nil
+}
+
+func selectNodes(n *html.Node, match func(*html.Node) bool) []*html.Node {
+	var found []*html.Node
+	var visit func(*html.Node)
+	visit = func(n *html.Node) {
+		if n.Type == html.ElementNode && match(n) {
+			found = append(found, n)
+		}
+		for child := n.FirstChild; child != nil; child = child.NextSibling {
+			visit(child)
+		}
+	}
+	if n != nil {
+		visit(n)
+	}
+	return found
+}
+
+func nodeText(n *html.Node) string {
+	var raw strings.Builder
+	var visit func(*html.Node)
+	visit = func(n *html.Node) {
+		switch n.Data {
+		case "script", "style", "noscript", "nav", "footer", "figcaption":
+			if n.Type == html.ElementNode {
+				return
+			}
+		}
+		if n.Type == html.TextNode {
+			raw.WriteString(n.Data)
+			return
+		}
+		block := contains([]string{"p", "br", "div", "li", "h1", "h2", "h3", "h4", "h5", "h6", "tr"}, n.Data)
+		if block {
+			raw.WriteByte('\n')
+		}
+		for child := n.FirstChild; child != nil; child = child.NextSibling {
+			visit(child)
+		}
+		if block {
+			raw.WriteByte('\n')
+		}
+	}
+	if n != nil {
+		visit(n)
+	}
+	var lines []string
+	for _, line := range strings.Split(raw.String(), "\n") {
+		if trimmed := strings.Join(strings.Fields(line), " "); trimmed != "" {
+			lines = append(lines, trimmed)
+		}
+	}
+	return strings.Join(lines, "\n")
+}

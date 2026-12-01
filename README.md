@@ -11,6 +11,7 @@
 | karpathy-guidelines | 整合 Karpathy AI 编码行为指南到 CLAUDE.md/AGENTS.md/GEMINI.md | `npx skills add SuGarMT/Skills@karpathy-guidelines` |
 | frontend-slides | 零依赖富动画 HTML 演示文稿生成（支持 PPT/PPTX 转换） | `npx skills add SuGarMT/Skills@frontend-slides` |
 | ppt-studio | 一站式 HTML 演示文稿工作台（大纲→讨论→主题→生成→审核） | `npx skills add SuGarMT/Skills@ppt-studio` |
+| hebou-news-brief | 按年份采集、整理河北开放大学官网新闻，生成可筛选的本地 HTML 简报 | `npx skills add SuGarMT/Skills@hebou-news-brief` |
 
 ## CLI 速查
 

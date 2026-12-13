@@ -1,6 +1,6 @@
 # 河北开放大学官网采集工具
 
-工具每次接收一个年份和一个栏目或原文 URL。Skill 从独立的栏目清单读取入口，逐个调用工具。汇总时按入口保留结果，同一原文从两个不同入口采到就算两条。栏目换地址时，调用方直接传新 URL。工具根据河北开放大学官网的页面结构识别列表、分页、同站子栏目及正文。
+工具每次接收一个时间范围（`--start`/`--end` 精确起止日期，或 `--year` 四位年份）和一个栏目或原文 URL。Skill 从对应学校的栏目清单读取入口，逐个调用工具。汇总时按入口保留结果，同一原文从两个不同入口采到就算两条。栏目换地址时，调用方直接传新 URL。工具优先按博达站群结构识别列表、分页、同站子栏目及正文，同时提供通用列表、分页和正文解析以适配省内各市级开放大学官网。
 
 ## 免安装运行
 
@@ -9,16 +9,16 @@
 Windows x64（PowerShell）
 
 ```powershell
-.\hebou-collector-windows-x64.exe --year 2026 --column "省校新闻" --url "https://www.hebnetu.edu.cn/xwzx/sxxw.htm" --output "省校新闻2026.json"
+.\hebou-collector-windows-x64.exe --start 2026-01-01 --end 2026-06-30 --column "省校新闻" --url "https://www.hebnetu.edu.cn/xwzx/sxxw.htm" --output "省校新闻.json"
 ```
 
 macOS Apple 芯片（终端）
 
 ```sh
-./hebou-collector-macos-arm64 --year 2026 --column "省校新闻" --url "https://www.hebnetu.edu.cn/xwzx/sxxw.htm" --output "省校新闻2026.json"
+./hebou-collector-macos-arm64 --start 2026-01-01 --end 2026-06-30 --column "省校新闻" --url "https://www.hebnetu.edu.cn/xwzx/sxxw.htm" --output "省校新闻.json"
 ```
 
-Intel Mac 使用 `hebou-collector-macos-x64`，参数相同。`--output` 可省略，省略时 JSON 写到标准输出。写入文件时，父目录须已存在。
+整年采集也兼容旧参数 `--year 2026`（等价于 `--start 2026-01-01 --end 2026-12-31`）。Intel Mac 使用 `hebou-collector-macos-x64`，参数相同。`--output` 可省略，省略时 JSON 写到标准输出。写入文件时，父目录须已存在。
 
 Skill 调用时，`--column` 取栏目清单「可选栏目」列中的名称。例如采集学思开大时，`--column` 传「专题聚焦」，`--url` 传学思开大的网址。工具原样保存传入的栏目名称。旧命令仍可省略 `--column`，此时结果省略该字段。
 
@@ -26,7 +26,7 @@ Skill 调用时，`--column` 取栏目清单「可选栏目」列中的名称。
 
 | 字段 | 内容 |
 |---|---|
-| `year`、`url` | 本次采集年份和入口 |
+| `start_date`、`end_date`、`year`、`url` | 本次采集的起止日期（整年时同时包含 `year`）和入口 |
 | `column` | 调用方传入的栏目名称，适用于该结果内的所有条目 |
 | `status` | `complete` 表示入口及逐项检查没有记录到缺项，`partial` 表示有可访问页面但仍有缺项，`failed` 表示没有成功读取页面 |
 | `pages_checked` | 成功读取的入口、子栏目和分页数量。直接传入原文时，该页也计数 |

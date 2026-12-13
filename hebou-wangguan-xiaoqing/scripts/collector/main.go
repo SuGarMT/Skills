@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"crypto/tls"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -23,7 +24,9 @@ func main() {
 
 func run(args []string, stdout io.Writer) error {
 	flags := flag.NewFlagSet("hebou-collector", flag.ContinueOnError)
-	year := flags.Int("year", 0, "四位发布日期年份（必填）")
+	year := flags.Int("year", 0, "四位发布日期年份（与 --start/--end 二选一）")
+	startDate := flags.String("start", "", "起始发布日期 YYYY-MM-DD（闭区间）")
+	endDate := flags.String("end", "", "结束发布日期 YYYY-MM-DD（闭区间）")
 	addr := flags.String("url", "", "一个栏目或原文的 HTTP(S) URL（必填）")
 	column := flags.String("column", "", "写入 JSON 的栏目名称，由调用方提供")
 	output := flags.String("output", "", "JSON 文件路径，省略时写入标准输出")
@@ -34,11 +37,20 @@ func run(args []string, stdout io.Writer) error {
 		return err
 	}
 	start := resolveURL("", *addr)
-	if *year < 1000 || *year > 9999 || start == "" || flags.NArg() != 0 {
-		return fmt.Errorf("请传入 --year 四位年份 --url HTTP(S)地址，可选 --output 文件路径")
+	from, to, resolvedYear, err := resolveDateRange(*year, *startDate, *endDate)
+	if err != nil || start == "" || flags.NArg() != 0 {
+		if err != nil {
+			return err
+		}
+		return fmt.Errorf("请传入 --year 四位年份（或 --start YYYY-MM-DD --end YYYY-MM-DD）与 --url HTTP(S)地址，可选 --column --output")
 	}
-	client := &http.Client{Timeout: 20 * time.Second}
-	c := collector{year: *year, fetch: func(addr string) (page, error) {
+	client := &http.Client{
+		Timeout: 20 * time.Second,
+		Transport: &http.Transport{
+			TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+		},
+	}
+	c := collector{year: resolvedYear, startDate: from, endDate: to, fetch: func(addr string) (page, error) {
 		return fetchPage(client, addr)
 	}}
 	result := c.collect(start)
@@ -54,6 +66,38 @@ func run(args []string, stdout io.Writer) error {
 		return err
 	}
 	return os.WriteFile(*output, append(data, '\n'), 0644)
+}
+
+func resolveDateRange(year int, startRaw, endRaw string) (string, string, int, error) {
+	s := strings.TrimSpace(startRaw)
+	e := strings.TrimSpace(endRaw)
+	if s != "" || e != "" {
+		if year != 0 {
+			return "", "", 0, fmt.Errorf("--year 与 --start/--end 不能同时传入")
+		}
+		if s == "" || e == "" {
+			return "", "", 0, fmt.Errorf("请同时传入 --start 与 --end（格式 YYYY-MM-DD）")
+		}
+		if _, err := time.Parse("2006-01-02", s); err != nil {
+			return "", "", 0, fmt.Errorf("--start 日期格式错误，应为 YYYY-MM-DD：%s", s)
+		}
+		if _, err := time.Parse("2006-01-02", e); err != nil {
+			return "", "", 0, fmt.Errorf("--end 日期格式错误，应为 YYYY-MM-DD：%s", e)
+		}
+		if s > e {
+			return "", "", 0, fmt.Errorf("--start (%s) 不能晚于 --end (%s)", s, e)
+		}
+		resolvedYear := 0
+		if len(s) == 10 && len(e) == 10 && s[:4] == e[:4] && s[4:] == "-01-01" && e[4:] == "-12-31" {
+			t, _ := time.Parse("2006-01-02", s)
+			resolvedYear = t.Year()
+		}
+		return s, e, resolvedYear, nil
+	}
+	if year < 1000 || year > 9999 {
+		return "", "", 0, fmt.Errorf("请传入 --year 四位年份，或 --start YYYY-MM-DD --end YYYY-MM-DD")
+	}
+	return fmt.Sprintf("%04d-01-01", year), fmt.Sprintf("%04d-12-31", year), year, nil
 }
 
 func fetchPage(client *http.Client, addr string) (page, error) {

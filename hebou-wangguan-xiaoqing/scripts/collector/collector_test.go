@@ -114,12 +114,64 @@ func TestCollectBypassesMissingPageAndChecksConflictingDates(t *testing.T) {
 
 func TestUndatedArticlesAreOutsideScope(t *testing.T) {
 	r := result{Articles: []article{}, Missing: []gap{}}
-	r.addArticle(article{URL: "https://example.test/a", Body: "有正文，无日期"}, "", "2026-")
-	r.addArticle(article{URL: "https://example.test/b"}, "HTTP 404", "2026-")
-	r.addArticle(article{URL: "https://example.test/c", Date: "2026-03-01", DateSource: "listing", dateConflict: true}, "", "2026-")
-	r.addArticle(article{URL: "https://example.test/d", Date: "2026-03-01", DateSource: "listing"}, "正文未取得", "2026-")
+	r.addArticle(article{URL: "https://example.test/a", Body: "有正文，无日期"}, "", "2026-01-01", "2026-12-31")
+	r.addArticle(article{URL: "https://example.test/b"}, "HTTP 404", "2026-01-01", "2026-12-31")
+	r.addArticle(article{URL: "https://example.test/c", Date: "2026-03-01", DateSource: "listing", dateConflict: true}, "", "2026-01-01", "2026-12-31")
+	r.addArticle(article{URL: "https://example.test/d", Date: "2026-03-01", DateSource: "listing"}, "正文未取得", "2026-01-01", "2026-12-31")
 	if len(r.Articles) != 1 || len(r.Missing) != 1 || r.Articles[0].URL != r.Missing[0].URL || r.Missing[0].Stage != "article" {
 		t.Fatalf("日期过滤或正文缺项有误：%+v", r)
+	}
+}
+
+func TestCollectExactDateRange(t *testing.T) {
+	const base = "https://city.example.edu.cn"
+	const root = base + "/news.html"
+	pages := map[string]string{
+		root: `<ul>
+			<li><a href="/show?id=1"><p>早于区间的新闻标题</p></a><span>2026-02-28</span></li>
+			<li><a href="/show?id=2"><p>区间起始日新闻标题</p></a><span>2026-03-01</span></li>
+			<li><a href="/show?id=3"><p>区间内新闻标题示例</p></a><span>2026-04-15</span></li>
+			<li><a href="/show?id=4"><p>晚于区间的新闻标题</p></a><span>2026-05-01</span></li>
+		</ul><div class="pagination"><a href="/news.html?page=2">下一页</a></div>`,
+		base + "/news.html?page=2": `<ul>
+			<li><a href="/show?id=5"><p>第二页区间结束日新闻</p></a><span>2026-04-30</span></li>
+		</ul>`,
+		base + "/show?id=2": `<div class="news_content"><p>起日正文内容。</p></div>`,
+		base + "/show?id=3": `<div class="news_content"><p>中段正文内容。</p></div>`,
+		base + "/show?id=5": `<div class="news_content"><p>末日正文内容。</p></div>`,
+	}
+	requests := map[string]int{}
+	c := collector{startDate: "2026-03-01", endDate: "2026-04-30", fetch: func(addr string) (page, error) {
+		requests[addr]++
+		if body, ok := pages[addr]; ok {
+			return page{url: addr, body: strings.NewReader(body)}, nil
+		}
+		return page{}, fmt.Errorf("HTTP 404")
+	}}
+	r := c.collect(root)
+	if r.StartDate != "2026-03-01" || r.EndDate != "2026-04-30" || r.Year != 0 {
+		t.Fatalf("日期区间元数据有误：%+v", r)
+	}
+	if len(r.Articles) != 3 || len(r.Missing) != 0 {
+		t.Fatalf("精确日期区间采集结果有误：articles=%+v missing=%+v", r.Articles, r.Missing)
+	}
+	if requests[base+"/show?id=1"] != 0 || requests[base+"/show?id=4"] != 0 {
+		t.Fatalf("区间外文章不应被请求：%v", requests)
+	}
+}
+
+func TestResolveDateRangeValidation(t *testing.T) {
+	if from, to, y, err := resolveDateRange(2025, "", ""); err != nil || from != "2025-01-01" || to != "2025-12-31" || y != 2025 {
+		t.Fatalf("年份展开失败：%s %s %d %v", from, to, y, err)
+	}
+	if from, to, y, err := resolveDateRange(0, "2025-03-01", "2025-06-30"); err != nil || from != "2025-03-01" || to != "2025-06-30" || y != 0 {
+		t.Fatalf("起止日期解析失败：%s %s %d %v", from, to, y, err)
+	}
+	if _, _, _, err := resolveDateRange(0, "2025-06-30", "2025-03-01"); err == nil {
+		t.Fatal("start > end 应报错")
+	}
+	if _, _, _, err := resolveDateRange(2025, "2025-01-01", "2025-06-30"); err == nil {
+		t.Fatal("同时传 year 和 start/end 应报错")
 	}
 }
 

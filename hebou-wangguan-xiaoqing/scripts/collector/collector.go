@@ -5,7 +5,6 @@ import (
 	"io"
 	"net/url"
 	"sort"
-	"strings"
 
 	"golang.org/x/net/html"
 )
@@ -17,8 +16,10 @@ type page struct {
 }
 
 type collector struct {
-	year  int
-	fetch func(string) (page, error)
+	year      int
+	startDate string
+	endDate   string
+	fetch     func(string) (page, error)
 }
 
 type article struct {
@@ -40,7 +41,9 @@ type gap struct {
 }
 
 type result struct {
-	Year         int       `json:"year"`
+	Year         int       `json:"year,omitempty"`
+	StartDate    string    `json:"start_date,omitempty"`
+	EndDate      string    `json:"end_date,omitempty"`
 	Column       string    `json:"column,omitempty"`
 	URL          string    `json:"url"`
 	Status       string    `json:"status"`
@@ -49,14 +52,28 @@ type result struct {
 	Missing      []gap     `json:"missing"`
 }
 
+func (c collector) dateRange() (string, string, int) {
+	from, to, y := c.startDate, c.endDate, c.year
+	if from == "" && to == "" && y > 0 {
+		from = fmt.Sprintf("%04d-01-01", y)
+		to = fmt.Sprintf("%04d-12-31", y)
+	}
+	return from, to, y
+}
+
+func inDateRange(date, from, to string) bool {
+	return date != "" && date >= from && date <= to
+}
+
 func (c collector) collect(start string) result {
-	r := result{Year: c.year, URL: start, Status: "complete", Articles: []article{}, Missing: []gap{}}
-	year := fmt.Sprintf("%04d-", c.year)
+	from, to, y := c.dateRange()
+	r := result{Year: y, StartDate: from, EndDate: to, URL: start, Status: "complete", Articles: []article{}, Missing: []gap{}}
 	queue := []string{start}
 	visited := map[string]bool{}
 	var candidates []article
 	indices := map[string]int{}
 	var scope *url.URL
+	const maxListPages = 200
 
 	add := func(item article, listing string) {
 		index, found := indices[item.URL]
@@ -72,12 +89,12 @@ func (c collector) collect(start string) result {
 		if current.Date != "" && item.Date != "" && current.Date != item.Date {
 			current.dateConflict = true
 		}
-		if item.Date != "" && (current.Date == "" || !strings.HasPrefix(current.Date, year) && strings.HasPrefix(item.Date, year)) {
+		if item.Date != "" && (current.Date == "" || !inDateRange(current.Date, from, to) && inDateRange(item.Date, from, to)) {
 			current.Date, current.DateSource = item.Date, item.DateSource
 		}
 	}
 
-	for len(queue) > 0 {
+	for len(queue) > 0 && r.PagesChecked < maxListPages {
 		addr := queue[0]
 		queue = queue[1:]
 		if visited[addr] {
@@ -97,13 +114,26 @@ func (c collector) collect(start string) result {
 		if scope == nil {
 			scope, _ = url.Parse(p.url)
 		}
+		if redirect := metaRefreshURL(doc, p.url); redirect != "" && !visited[redirect] {
+			queue = append(queue, redirect)
+			continue
+		}
 		if isPermalink(p.url) || articleBody(doc, true) != nil || addr == start && meta(doc, "og:title") != "" && articleBody(doc, false) != nil {
 			item, reason := extractArticle(doc, article{URL: p.url}, p.url)
-			r.addArticle(item, reason, year)
+			r.addArticle(item, reason, from, to)
 			continue
 		}
 		listing := parseListing(doc, p.url, scope)
-		queue = append(queue, listing.pages...)
+		queue = append(queue, listing.children...)
+		maxDate := ""
+		for _, item := range listing.items {
+			if item.Date != "" && item.Date > maxDate {
+				maxDate = item.Date
+			}
+		}
+		if addr == start || maxDate == "" || maxDate >= from {
+			queue = append(queue, listing.pages...)
+		}
 		if !listing.recognized {
 			r.Missing = append(r.Missing, gap{"list", p.url, "未识别栏目列表、有效子入口或明确的空列表"})
 		}
@@ -113,7 +143,7 @@ func (c collector) collect(start string) result {
 	}
 
 	for _, item := range candidates {
-		if !item.dateConflict && item.Date != "" && !strings.HasPrefix(item.Date, year) {
+		if !item.dateConflict && item.Date != "" && !inDateRange(item.Date, from, to) {
 			continue
 		}
 		p, doc, err := c.read(item.URL)
@@ -121,17 +151,17 @@ func (c collector) collect(start string) result {
 			if isPDFLink(item.URL) {
 				item.Attachments = []string{item.URL}
 			}
-			r.addArticle(item, err.Error(), year)
+			r.addArticle(item, err.Error(), from, to)
 			continue
 		}
 		if p.pdf {
 			item.URL = p.url
 			item.Attachments = []string{p.url}
-			r.addArticle(item, "", year)
+			r.addArticle(item, "", from, to)
 			continue
 		}
 		item, reason := extractArticle(doc, item, p.url)
-		r.addArticle(item, reason, year)
+		r.addArticle(item, reason, from, to)
 	}
 	r.Articles = mergeRedirects(r.Articles)
 	sort.SliceStable(r.Articles, func(i, j int) bool {
@@ -187,8 +217,8 @@ func (c collector) read(addr string) (page, *html.Node, error) {
 	return p, doc, err
 }
 
-func (r *result) addArticle(item article, reason, year string) {
-	if !strings.HasPrefix(item.Date, year) || (item.dateConflict && item.DateSource != "article") {
+func (r *result) addArticle(item article, reason, from, to string) {
+	if !inDateRange(item.Date, from, to) || (item.dateConflict && item.DateSource != "article") {
 		return
 	}
 	if reason != "" {

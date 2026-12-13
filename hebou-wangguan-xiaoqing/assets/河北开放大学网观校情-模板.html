@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>河北开放大学 · 年度新闻简报</title>
+  <title>河北开放大学 · 网观校情</title>
   <style>
     :root {
       color-scheme: light;
@@ -119,12 +119,13 @@
     .story:hover, .story[aria-current="true"] { background: #eaf1ff; border-left-color: #3564e5; }
     .story strong { margin: 0 0 7px; }
     .story-original { display: block; margin-top: 7px; color: #56627a; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
-    .right-cards { grid-template-columns: repeat(2,minmax(0,1fr)); max-height: 100%; padding: 0 1px 7px; overflow: auto; }
+    .right-cards { grid-template-columns: repeat(2,minmax(0,1fr)); max-height: 100%; padding: 0 1px 7px; overflow: auto; transition: opacity .35s var(--ease); }
+    .right-pane:has(.drawer.is-open) .right-cards { opacity: 0; pointer-events: none; }
     .workspace.is-shuffling .right-cards { overflow: visible; }
     .right-cards .category { min-height: 122px; padding: 15px 13px; }
     .right-cards .arrow { right: 12px; bottom: 11px; }
     .drawer-clip { position: absolute; z-index: 3; inset: 0; overflow: clip; pointer-events: none; border-radius: 18px; }
-    .drawer { position: absolute; z-index: 3; inset: 0; display: flex; flex-direction: column; background: var(--white); border: 1px solid #cbdaf6; border-radius: 18px; visibility: hidden; opacity: .5; transform: translateX(104%) scale(.96); transform-origin: right center; filter: blur(8px); transition: transform .68s var(--ease), opacity .48s, filter .5s, visibility 0s linear .68s; }
+    .drawer { position: absolute; z-index: 3; inset: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--white); border: 1px solid #cbdaf6; border-radius: 18px; visibility: hidden; opacity: .5; transform: translateX(104%) scale(.96); transform-origin: right center; filter: blur(8px); transition: transform .68s var(--ease), opacity .48s, filter .5s, visibility 0s linear .68s; }
     .drawer.is-open { transform: none; opacity: 1; filter: none; visibility: visible; transition-delay: 0s; pointer-events: auto; }
     .drawer-bar { padding: 12px 14px 12px 20px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 6px; background: linear-gradient(110deg,#ecf2ff,#f4fbff); color: #193c8f; font-size: 12px; font-weight: 700; }
     .close { padding: 5px 9px; border-color: #d4ddf6; font-size: 12px; }
@@ -209,7 +210,7 @@
   <main class="frame">
     <section class="hero" aria-labelledby="issue-title">
       <div class="hero-art" aria-hidden="true"></div>
-      <div><p class="hero-kicker"><span class="institution">河北开放大学</span><span class="period" id="brief-year"></span></p><h1 id="issue-title">新闻简报</h1></div>
+      <div><p class="hero-kicker"><span class="institution" id="brief-school">河北开放大学</span><span class="period" id="brief-year"></span></p><h1 id="issue-title">网观校情</h1></div>
       <p id="summary" class="hero-summary"></p>
     </section>
     <form class="controls" id="filters" role="search">
@@ -274,7 +275,20 @@ __HEBOU_BRIEF_DATA__
     );
 
     const get = id => document.getElementById(id);
-    get('brief-year').textContent = `${brief.year} 年度`;
+    const schoolName = (brief.school || '河北开放大学').trim();
+    document.title = `${schoolName} · 网观校情`;
+    get('brief-school').textContent = schoolName;
+    const formatPeriod = data => {
+      if (data.start_date && data.end_date) {
+        if (data.start_date.slice(0, 4) === data.end_date.slice(0, 4) &&
+          data.start_date.endsWith('-01-01') && data.end_date.endsWith('-12-31')) {
+          return `${data.start_date.slice(0, 4)} 年度`;
+        }
+        return `${data.start_date} 至 ${data.end_date}`;
+      }
+      return data.year ? `${data.year} 年度` : '';
+    };
+    get('brief-year').textContent = formatPeriod(brief);
     get('summary').textContent = `${brief.categories.length} 个主题 · ${stories.length} 条新闻`;
     const byId = new Map(stories.map(story => [story.id, story]));
     const cards = new Map();
@@ -526,7 +540,7 @@ __HEBOU_BRIEF_DATA__
         detailField('内容提炼', story.summary || '暂无', 'brief-summary')
       );
       const brief = textElement('section', '', 'ai-brief');
-      brief.append(textElement('h4', 'AI 新闻简报', 'ai-brief-title'), facts);
+      brief.append(textElement('h4', 'AI 校情解读', 'ai-brief-title'), facts);
       const headline = textElement('header', '');
       const headlineTags = textElement('div', '', 'metadata detail-header-tags');
       headlineTags.append(

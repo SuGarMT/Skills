@@ -1,6 +1,7 @@
 ---
+trigger: glob
 description: 每次创建或修改 skill 时，同步更新项目根目录的 README.md 中的安装命令列表
-globs: ["*/SKILL.md", "README.md"]
+globs: "**/SKILL.md, **/README.md"
 ---
 
 # Skill README 同步规则

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"regexp"
@@ -18,6 +19,7 @@ var (
 	emptyPattern     = regexp.MustCompile(`共\s*0\s*条|暂无(?:内容|数据|记录)`)
 	pagePattern      = regexp.MustCompile(`^\d+\.html?$`)
 	refreshPattern   = regexp.MustCompile(`(?i)url\s*=\s*['"]?([^'";\s]+)`)
+	pdfImagesPattern = regexp.MustCompile(`vsb_pdf_image_data\s*=\s*(\[[^\]]+\])`)
 	nextPageText     = regexp.MustCompile(`^(?:下一页|下页|next|›|»|>)$`)
 	pageNumberText   = regexp.MustCompile(`^\d+$`)
 )
@@ -33,7 +35,7 @@ func parseListing(doc *html.Node, base string, scope *url.URL) listing {
 	var out listing
 	content := first(doc, func(n *html.Node) bool { return hasClass(n, "n_news_detail") })
 	if content == nil {
-		content = first(doc, func(n *html.Node) bool { return hasClass(n, "n_right") || n.Data == "main" })
+		content = first(doc, func(n *html.Node) bool { return hasClass(n, "n_right", "contsub14_14_r") || n.Data == "main" })
 	}
 	if content == nil {
 		content = doc
@@ -53,13 +55,13 @@ func parseListing(doc *html.Node, base string, scope *url.URL) listing {
 			out.recognized = true
 			continue
 		}
-		if !withinClass(a, "list_box_21", "list_box_20", "list_box_12", "n_list") && (content == doc || !isPermalink(addr)) {
+		if !withinClass(a, "list_box_21", "list_box_20", "list_box_12", "n_list", "ny_list") && (content == doc || !isPermalink(addr)) {
 			continue
 		}
 		if sameHost(addr, scope) && withinClass(a, "pic22") {
 			continue
 		}
-		titleNode := first(a, func(n *html.Node) bool { return n.Data == "h5" || n.Data == "h4" })
+		titleNode := first(a, func(n *html.Node) bool { return n.Data == "h5" || n.Data == "h4" || n.Data == "h3" })
 		title := choose(nodeText(titleNode), attr(a, "title"), nodeText(a))
 		if title == "" {
 			continue
@@ -72,10 +74,29 @@ func parseListing(doc *html.Node, base string, scope *url.URL) listing {
 		out.items = append(out.items, item)
 		out.recognized = true
 	}
+	var nextLinks, pageNumLinks []string
 	for _, a := range selectNodes(doc, func(n *html.Node) bool {
 		return n.Data == "a" && (withinClass(n, "p_next", "p_pages") || attr(n, "rel") == "next" || isGenericPageLink(n))
 	}) {
-		if addr := resolveURL(base, attr(a, "href")); addr != "" && addr != base && sameHost(addr, scope) && !contains(out.pages, addr) {
+		addr := resolveURL(base, attr(a, "href"))
+		if addr == "" || addr == base || !sameHost(addr, scope) {
+			continue
+		}
+		if withinClass(a, "p_next", "p_pages") || attr(a, "rel") == "next" || nextPageText.MatchString(strings.ToLower(strings.TrimSpace(nodeText(a)))) {
+			if !contains(nextLinks, addr) {
+				nextLinks = append(nextLinks, addr)
+			}
+		} else if !contains(pageNumLinks, addr) {
+			pageNumLinks = append(pageNumLinks, addr)
+		}
+	}
+	if len(nextLinks) > 0 {
+		out.pages = append(out.pages, nextLinks...)
+	} else {
+		out.pages = append(out.pages, pageNumLinks...)
+	}
+	for _, addr := range parsePagingProp(doc, base, scope) {
+		if !contains(out.pages, addr) {
 			out.pages = append(out.pages, addr)
 		}
 	}
@@ -95,7 +116,7 @@ func parseListing(doc *html.Node, base string, scope *url.URL) listing {
 			out.recognized = true
 		}
 	}
-	out.recognized = out.recognized || emptyPattern.MatchString(nodeText(content))
+	out.recognized = out.recognized || emptyPattern.MatchString(nodeText(content)) || first(doc, func(n *html.Node) bool { return hasClass(n, "p_list") }) != nil
 	return out
 }
 
@@ -113,6 +134,38 @@ func metaRefreshURL(doc *html.Node, base string) string {
 	return resolveURL(base, m[1])
 }
 
+func parsePagingProp(doc *html.Node, base string, scope *url.URL) []string {
+	var pages []string
+	for _, input := range selectNodes(doc, func(n *html.Node) bool {
+		return n.Data == "input" && strings.HasPrefix(attr(n, "id"), "pagingProp_")
+	}) {
+		blockID := strings.TrimPrefix(attr(input, "id"), "pagingProp_")
+		var prop struct {
+			AppURL     string `json:"AppUrl"`
+			Page       int    `json:"page"`
+			TotalPages int    `json:"totalPages"`
+			ColID      string `json:"colid"`
+			TID        string `json:"tid"`
+			Fix        string `json:"fix"`
+		}
+		if err := json.Unmarshal([]byte(attr(input, "value")), &prop); err != nil {
+			continue
+		}
+		if prop.Page < 1 || prop.Page >= prop.TotalPages || prop.ColID == "" || prop.TID == "" || blockID == "" {
+			continue
+		}
+		fix := prop.Fix
+		if fix == "" {
+			fix = "0"
+		}
+		rel := fmt.Sprintf("%s/columns/%s/templates/%s/blocks/%s?page=%d&fix=%s", prop.AppURL, prop.ColID, prop.TID, blockID, prop.Page+1, fix)
+		if addr := resolveURL(base, rel); addr != "" && addr != base && sameHost(addr, scope) {
+			pages = append(pages, addr)
+		}
+	}
+	return pages
+}
+
 func isGenericPageLink(a *html.Node) bool {
 	txt := strings.ToLower(strings.TrimSpace(nodeText(a)))
 	if nextPageText.MatchString(txt) {
@@ -128,15 +181,15 @@ func parseGenericItems(content *html.Node, base string) []article {
 	var items []article
 	seen := map[string]bool{}
 	containers := selectNodes(content, func(n *html.Node) bool {
-		return n.Data == "li" || n.Data == "article" || n.Data == "dl"
+		return n.Data == "li" || n.Data == "article" || n.Data == "dl" || hasClass(n, "p_loopitem", "full-img-card")
 	})
 	for _, box := range containers {
-		if withinTag(box, "nav", "header", "footer") || withinClassSubstring(box, "nav", "menu", "page", "pager", "pagination", "footer", "header") {
+		if withinTag(box, "nav", "header", "footer", "aside") || withinClassSubstring(box, "nav", "menu", "page", "pager", "pagination", "footer", "header", "sidebar") {
 			continue
 		}
 		boxText := nodeText(box)
 		date := parseDate(boxText)
-		if date == "" && box.Data != "article" {
+		if date == "" && box.Data != "article" && !withinClass(box, "news_list", "ywkxCon", "full-img-card") {
 			continue
 		}
 		var bestA *html.Node
@@ -165,6 +218,9 @@ func parseGenericItems(content *html.Node, base string) []article {
 			continue
 		}
 		seen[addr] = true
+		if date == "" {
+			date = parseDate(addr)
+		}
 		item := article{URL: addr, Title: bestTitle, Date: date}
 		if date != "" {
 			item.DateSource = "listing"
@@ -181,11 +237,17 @@ func stripDate(s string) string {
 }
 
 func listDate(a *html.Node) string {
-	n := first(a, func(n *html.Node) bool { return hasClass(n, "time") || n.Data == "time" })
+	n := first(a, func(n *html.Node) bool { return hasClass(n, "time", "date") || n.Data == "time" })
 	if n == nil && a.Parent != nil && a.Parent.Data == "li" {
-		n = first(a.Parent, func(n *html.Node) bool { return hasClass(n, "time") || n.Data == "time" })
+		n = first(a.Parent, func(n *html.Node) bool { return hasClass(n, "time", "date") || n.Data == "time" })
 	}
 	if n == nil {
+		if d := parseDate(nodeText(a)); d != "" {
+			return d
+		}
+		if a.Parent != nil && a.Parent.Data == "li" {
+			return parseDate(nodeText(a.Parent))
+		}
 		return ""
 	}
 	day := first(n, func(n *html.Node) bool { return n.Data == "h3" })
@@ -197,21 +259,24 @@ func listDate(a *html.Node) string {
 }
 
 func extractArticle(doc *html.Node, item article, finalURL string) (article, string) {
+	if strings.Contains(finalURL, "wappoc_appmsgcaptcha") {
+		return item, "微信公众号外链触发人机验证"
+	}
 	item.URL = finalURL
 	root := first(doc, func(n *html.Node) bool { return hasClass(n, "ar_article_box") })
 	if root == nil {
-		root = first(doc, func(n *html.Node) bool { return hasClass(n, "n_news_detail") })
+		root = first(doc, func(n *html.Node) bool { return hasClass(n, "n_news_detail") || strings.HasPrefix(attr(n, "id"), "c_extend_detail_") })
 	}
 	if root == nil {
 		root = doc
 	}
 	official := articleBody(doc, true) != nil || isPermalink(finalURL) && root != doc
-	title := first(root, func(n *html.Node) bool { return n.Data == "h1" || (official && n.Data == "h3") })
-	item.Title = choose(nodeText(title), meta(doc, "og:title"), item.Title, nodeText(first(doc, func(n *html.Node) bool { return n.Data == "title" })))
+	content := articleBody(doc, official)
+	title := articleTitle(root, content, official)
+	item.Title = strings.Join(strings.Fields(choose(nodeText(title), meta(doc, "og:title"), item.Title, nodeText(first(doc, func(n *html.Node) bool { return n.Data == "title" })))), " ")
 	if date := articleDate(doc, root); date != "" {
 		item.Date, item.DateSource = date, "article"
 	}
-	content := articleBody(doc, official)
 	if content == nil {
 		return item, "未识别新闻正文区域"
 	}
@@ -222,8 +287,23 @@ func extractArticle(doc *html.Node, item article, finalURL string) (article, str
 			item.Images = append(item.Images, addr)
 		}
 	}
+	for _, sc := range selectNodes(content, func(n *html.Node) bool { return n.Data == "script" }) {
+		if sc.FirstChild == nil {
+			continue
+		}
+		if m := pdfImagesPattern.FindStringSubmatch(sc.FirstChild.Data); m != nil {
+			var list []string
+			if err := json.Unmarshal([]byte(m[1]), &list); err == nil {
+				for _, raw := range list {
+					if addr := resolveURL(finalURL, raw); addr != "" && !contains(item.Images, addr) {
+						item.Images = append(item.Images, addr)
+					}
+				}
+			}
+		}
+	}
 	for _, a := range selectNodes(content, func(n *html.Node) bool {
-		return n.Data == "a" || n.Data == "iframe" || n.Data == "embed" || n.Data == "object" || n.Data == "script" && attr(n, "name") == "_videourl"
+		return n.Data == "a" || n.Data == "iframe" || n.Data == "embed" || n.Data == "object" || n.Data == "video" || n.Data == "source" || n.Data == "script" && attr(n, "name") == "_videourl"
 	}) {
 		addr := resolveURL(finalURL, choose(attr(a, "href"), attr(a, "src"), attr(a, "data"), attr(a, "vurl")))
 		if addr != "" && (a.Data != "a" || isAttachment(addr)) && !contains(item.Attachments, addr) {
@@ -234,6 +314,36 @@ func extractArticle(doc *html.Node, item article, finalURL string) (article, str
 		return item, "未取得正文文字、图片或附件链接"
 	}
 	return item, ""
+}
+
+func articleTitle(root, body *html.Node, official bool) *html.Node {
+	isChrome := func(n *html.Node) bool {
+		if body != nil && withinNode(n, body) {
+			return true
+		}
+		return withinTag(n, "header", "nav", "footer") || withinClassSubstring(n, "header", "logo", "banner", "top", "nav", "foot")
+	}
+	tags := []string{"h1", "h2"}
+	if official {
+		tags = append(tags, "h3")
+	}
+	for _, tag := range tags {
+		if n := first(root, func(n *html.Node) bool {
+			return n.Data == tag && !isChrome(n) && len([]rune(strings.TrimSpace(nodeText(n)))) >= 4
+		}); n != nil {
+			return n
+		}
+	}
+	return nil
+}
+
+func withinNode(n, ancestor *html.Node) bool {
+	for p := n; p != nil; p = p.Parent {
+		if p == ancestor {
+			return true
+		}
+	}
+	return false
 }
 
 func articleBody(doc *html.Node, strict bool) *html.Node {
@@ -253,13 +363,14 @@ func articleBody(doc *html.Node, strict bool) *html.Node {
 	for _, n := range selectNodes(doc, func(n *html.Node) bool {
 		return n.Data == "article" || attr(n, "itemprop") == "articleBody" ||
 			hasClass(n, "article-content", "article-body", "articleContent", "TRS_Editor", "content_article", "min_con_text",
-				"entry-content", "post-content", "news_content", "news-content", "newscontent", "detail_content", "detail-content",
-				"article_con", "content_box", "show_content", "news_con", "con_txt", "news-detail", "content-body", "cont", "panel-body",
+				"entry-content", "entry", "post-content", "news_content", "news-content", "newscontent", "detail_content", "detail-content",
+				"article_con", "content_box", "show_content", "news_con", "con_txt", "news-detail", "content-body", "cont", "con",
 				"op-x-texts", "op-content", "content") ||
-			hasClassSubstring(n, "news_content", "article_content", "detail_content", "entry-content", "post-content", "content_txt")
+			hasClassSubstring(n, "news_content", "article_content", "detail_content", "entry-content", "post-content", "content_txt") ||
+			(hasClassSubstring(n, "e_richtext") && withinClassSubstring(n, "c_extend_detail_"))
 	}) {
 		if first(n, func(n *html.Node) bool {
-			return n.Data == "p" || n.Data == "img" || n.Data == "iframe" || n.Data == "embed" || n.Data == "object" || n.Data == "a" && isPDFLink(attr(n, "href"))
+			return n.Data == "p" || n.Data == "img" || n.Data == "iframe" || n.Data == "embed" || n.Data == "object" || n.Data == "video" || n.Data == "a" && isAttachment(attr(n, "href"))
 		}) != nil || len([]rune(nodeText(n))) >= 40 {
 			return n
 		}
@@ -280,7 +391,7 @@ func articleDate(doc, root *html.Node) string {
 	if date := parseDate(attr(stamp, "datetime")); date != "" {
 		return date
 	}
-	if stamp := first(root, func(n *html.Node) bool { return n.Data == "time" }); stamp != nil {
+	if stamp := first(root, func(n *html.Node) bool { return n.Data == "time" || hasClassSubstring(n, "e_timeformat") }); stamp != nil {
 		if date := parseDate(nodeText(stamp)); date != "" {
 			return date
 		}
@@ -352,6 +463,20 @@ func isPDFLink(addr string) bool {
 	return err == nil && strings.HasSuffix(strings.ToLower(u.Path), ".pdf")
 }
 
+func isDirectMediaLink(addr string) bool {
+	u, err := url.Parse(addr)
+	if err != nil {
+		return false
+	}
+	p := strings.ToLower(u.Path)
+	for _, ext := range []string{".pdf", ".mp4", ".webm", ".mov", ".doc", ".docx", ".xls", ".xlsx"} {
+		if strings.HasSuffix(p, ext) {
+			return true
+		}
+	}
+	return false
+}
+
 func choose(values ...string) string {
 	for _, s := range values {
 		if strings.TrimSpace(s) != "" {
@@ -409,6 +534,9 @@ func hasClassSubstring(n *html.Node, subs ...string) bool {
 
 func withinClassSubstring(n *html.Node, subs ...string) bool {
 	for ; n != nil; n = n.Parent {
+		if n.Type == html.ElementNode && (n.Data == "body" || n.Data == "html") {
+			break
+		}
 		if hasClassSubstring(n, subs...) {
 			return true
 		}

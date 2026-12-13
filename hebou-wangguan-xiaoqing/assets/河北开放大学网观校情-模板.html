@@ -552,8 +552,16 @@ __HEBOU_BRIEF_DATA__
       body.id = 'detail-original';
       body.append(textElement('h4', '原文正文', 'detail-label'));
       for (const paragraph of story.body) body.append(textElement('p', paragraph));
+      const attachmentLabel = (url, index) => {
+        const clean = (url || '').split(/[?#]/)[0].toLowerCase();
+        if (/\.(mp4|webm|mov)$/.test(clean)) return `查看视频 ${index + 1}`;
+        if (/\.pdf$/.test(clean)) return `查看 PDF ${index + 1}`;
+        if (/\.(docx?)$/.test(clean)) return `下载 Word 附件 ${index + 1}`;
+        if (/\.(xlsx?)$/.test(clean)) return `下载表格附件 ${index + 1}`;
+        return `查看附件 ${index + 1}`;
+      };
       story.attachments.forEach((url, index) => {
-        const link = sourceLink(url, `查看附件 ${index + 1}`, 'detail-action');
+        const link = sourceLink(url, attachmentLabel(url, index), 'detail-action');
         if (link) {
           const line = textElement('p', '');
           line.append(link);

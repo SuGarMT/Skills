@@ -106,6 +106,9 @@ func fetchPage(client *http.Client, addr string) (page, error) {
 		return page{}, err
 	}
 	req.Header.Set("User-Agent", "HEBOU-News-Collector/1.0")
+	if strings.Contains(addr, "/blocks/") {
+		req.Header.Set("X-Requested-With", "XMLHttpRequest")
+	}
 	resp, err := client.Do(req)
 	if err != nil {
 		return page{}, err
@@ -114,9 +117,9 @@ func fetchPage(client *http.Client, addr string) (page, error) {
 	if resp.StatusCode != http.StatusOK {
 		return page{}, fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
-	contentType := resp.Header.Get("Content-Type")
+	contentType := strings.ToLower(resp.Header.Get("Content-Type"))
 	finalURL := resp.Request.URL.String()
-	if strings.Contains(contentType, "application/pdf") {
+	if strings.Contains(contentType, "application/pdf") || strings.HasPrefix(contentType, "video/") || isDirectMediaLink(finalURL) {
 		return page{url: finalURL, pdf: true}, nil
 	}
 	const limit = 8 << 20

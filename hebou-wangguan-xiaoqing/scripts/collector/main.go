@@ -6,9 +6,11 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	htmlpkg "html"
 	"io"
 	"net/http"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 
@@ -106,7 +108,7 @@ func fetchPage(client *http.Client, addr string) (page, error) {
 		return page{}, err
 	}
 	req.Header.Set("User-Agent", "HEBOU-News-Collector/1.0")
-	if strings.Contains(addr, "/blocks/") {
+	if strings.Contains(addr, "/blocks/") || strings.Contains(addr, "/Designer/Common/GetData") {
 		req.Header.Set("X-Requested-With", "XMLHttpRequest")
 	}
 	resp, err := client.Do(req)
@@ -133,9 +135,90 @@ func fetchPage(client *http.Client, addr string) (page, error) {
 	if len(data) > limit {
 		return page{}, fmt.Errorf("页面超过 8 MB")
 	}
+	if strings.Contains(finalURL, "/Designer/Common/GetData") {
+		if rendered, ok := renderWanwangJSON(data); ok {
+			return page{url: finalURL, body: strings.NewReader(rendered)}, nil
+		}
+	}
+	if bytes.Contains(data, []byte("smart-design-mode")) && bytes.Contains(data, []byte("Body.js")) {
+		if decoded, ok := fetchWanwangBody(client, finalURL, data); ok {
+			return page{url: finalURL, body: strings.NewReader(decoded)}, nil
+		}
+	}
 	reader, err := charset.NewReader(bytes.NewReader(data), contentType)
 	if err != nil {
 		return page{}, err
 	}
 	return page{url: finalURL, body: reader}, nil
+}
+
+var (
+	wanwangBodySrc = regexp.MustCompile(`src=['"]([^'"]+Body\.js[^'"]*)['"]`)
+	wanwangDocWr   = regexp.MustCompile(`(?s)document\.write\('(.*)'\)\s*;?\s*$`)
+	unescapedQuote = regexp.MustCompile(`(^|[^\\])"`)
+)
+
+func fetchWanwangBody(client *http.Client, pageURL string, shell []byte) (string, bool) {
+	m := wanwangBodySrc.FindSubmatch(shell)
+	if m == nil {
+		return "", false
+	}
+	jsURL := resolveURL(pageURL, string(m[1]))
+	if jsURL == "" {
+		return "", false
+	}
+	req, err := http.NewRequest(http.MethodGet, jsURL, nil)
+	if err != nil {
+		return "", false
+	}
+	req.Header.Set("User-Agent", "Mozilla/5.0")
+	req.Header.Set("Referer", pageURL)
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", false
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", false
+	}
+	jsData, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	if err != nil {
+		return "", false
+	}
+	wm := wanwangDocWr.FindSubmatch(jsData)
+	if wm == nil {
+		return "", false
+	}
+	raw := strings.ReplaceAll(string(wm[1]), `\'`, `'`)
+	raw = unescapedQuote.ReplaceAllString(raw, `${1}\"`)
+	var decoded string
+	if err := json.Unmarshal([]byte(`"`+raw+`"`), &decoded); err != nil {
+		return "", false
+	}
+	return decoded, true
+}
+
+func renderWanwangJSON(data []byte) (string, bool) {
+	var resp struct {
+		IsSuccess bool `json:"IsSuccess"`
+		Data      []struct {
+			Name    string `json:"Name"`
+			LinkURL string `json:"LinkUrl"`
+			QTime   string `json:"QTime"`
+		} `json:"Data"`
+	}
+	if err := json.Unmarshal(data, &resp); err != nil || !resp.IsSuccess {
+		return "", false
+	}
+	var b strings.Builder
+	b.WriteString("<ul>")
+	for _, it := range resp.Data {
+		if it.LinkURL == "" || it.Name == "" {
+			continue
+		}
+		fmt.Fprintf(&b, `<li><a href="%s">%s</a><span>%s</span></li>`,
+			htmlpkg.EscapeString(it.LinkURL), htmlpkg.EscapeString(it.Name), htmlpkg.EscapeString(it.QTime))
+	}
+	b.WriteString("</ul>")
+	return b.String(), true
 }

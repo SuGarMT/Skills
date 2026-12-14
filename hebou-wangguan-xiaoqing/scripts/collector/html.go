@@ -35,6 +35,12 @@ func parseListing(doc *html.Node, base string, scope *url.URL) listing {
 	var out listing
 	content := first(doc, func(n *html.Node) bool { return hasClass(n, "n_news_detail") })
 	if content == nil {
+		if pager := first(doc, func(n *html.Node) bool { return n.Data == "div" && hasClass(n, "xn-pager") && attr(n, "jp-htmlid") != "" }); pager != nil {
+			targetID := "ulList_" + attr(pager, "jp-htmlid")
+			content = first(doc, func(n *html.Node) bool { return attr(n, "id") == targetID })
+		}
+	}
+	if content == nil {
 		content = first(doc, func(n *html.Node) bool { return hasClass(n, "n_right", "contsub14_14_r") || n.Data == "main" })
 	}
 	if content == nil {
@@ -100,6 +106,15 @@ func parseListing(doc *html.Node, base string, scope *url.URL) listing {
 			out.pages = append(out.pages, addr)
 		}
 	}
+	if first(doc, func(n *html.Node) bool { return hasClass(n, "m-nodata") }) != nil {
+		out.recognized = true
+	} else {
+		for _, addr := range parseWanwangPager(doc, base, scope) {
+			if !contains(out.pages, addr) {
+				out.pages = append(out.pages, addr)
+			}
+		}
+	}
 	if len(out.items) == 0 {
 		out.items = parseGenericItems(content, base)
 		if len(out.items) > 0 {
@@ -161,6 +176,40 @@ func parsePagingProp(doc *html.Node, base string, scope *url.URL) []string {
 		rel := fmt.Sprintf("%s/columns/%s/templates/%s/blocks/%s?page=%d&fix=%s", prop.AppURL, prop.ColID, prop.TID, blockID, prop.Page+1, fix)
 		if addr := resolveURL(base, rel); addr != "" && addr != base && sameHost(addr, scope) {
 			pages = append(pages, addr)
+		}
+	}
+	return pages
+}
+
+func parseWanwangPager(doc *html.Node, base string, scope *url.URL) []string {
+	var pages []string
+	for _, div := range selectNodes(doc, func(n *html.Node) bool {
+		return n.Data == "div" && hasClass(n, "xn-pager")
+	}) {
+		total, _ := strconv.Atoi(attr(div, "jp-totalpages"))
+		cid := attr(div, "jp-cid")
+		listType := attr(div, "jp-listtype")
+		pageSize := attr(div, "jp-pagesize")
+		if total <= 1 || cid == "" || listType == "" {
+			continue
+		}
+		if pageSize == "" {
+			pageSize = "15"
+		}
+		for p := 2; p <= total; p++ {
+			q := url.Values{}
+			q.Set("dataType", listType)
+			q.Set("selectCategory", cid)
+			q.Set("pageIndex", strconv.Itoa(p-1))
+			q.Set("pageSize", pageSize)
+			q.Set("dateFormater", "yyyy-MM-dd")
+			q.Set("orderByField", choose(attr(div, "jp-orderbyfield"), "createtime"))
+			q.Set("orderByType", choose(attr(div, "jp-orderbytype"), "desc"))
+			q.Set("setTop", "true")
+			rel := "/Designer/Common/GetData?" + q.Encode()
+			if addr := resolveURL(base, rel); addr != "" && sameHost(addr, scope) {
+				pages = append(pages, addr)
+			}
 		}
 	}
 	return pages
@@ -365,7 +414,7 @@ func articleBody(doc *html.Node, strict bool) *html.Node {
 			hasClass(n, "article-content", "article-body", "articleContent", "TRS_Editor", "content_article", "min_con_text",
 				"entry-content", "entry", "post-content", "news_content", "news-content", "newscontent", "detail_content", "detail-content",
 				"article_con", "content_box", "show_content", "news_con", "con_txt", "news-detail", "content-body", "cont", "con",
-				"op-x-texts", "op-content", "content") ||
+				"op-x-texts", "op-content", "content", "w-detailcontent") ||
 			hasClassSubstring(n, "news_content", "article_content", "detail_content", "entry-content", "post-content", "content_txt") ||
 			(hasClassSubstring(n, "e_richtext") && withinClassSubstring(n, "c_extend_detail_"))
 	}) {
@@ -455,7 +504,7 @@ func isPermalink(addr string) bool {
 func isAttachment(addr string) bool {
 	u, _ := url.Parse(addr)
 	p := strings.ToLower(u.Path)
-	return strings.HasSuffix(p, ".pdf") || strings.HasSuffix(p, ".doc") || strings.HasSuffix(p, ".docx") || strings.HasSuffix(p, ".xlsx") || strings.Contains(p, "/system/_content/download.jsp")
+	return strings.HasSuffix(p, ".pdf") || strings.HasSuffix(p, ".doc") || strings.HasSuffix(p, ".docx") || strings.HasSuffix(p, ".xlsx") || strings.Contains(p, "/system/_content/download.jsp") || strings.Contains(p, "/filedownload/")
 }
 
 func isPDFLink(addr string) bool {

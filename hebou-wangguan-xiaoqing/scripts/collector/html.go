@@ -67,7 +67,9 @@ func parseListing(doc *html.Node, base string, scope *url.URL) listing {
 		if sameHost(addr, scope) && withinClass(a, "pic22") {
 			continue
 		}
-		titleNode := first(a, func(n *html.Node) bool { return n.Data == "h5" || n.Data == "h4" || n.Data == "h3" })
+		titleNode := first(a, func(n *html.Node) bool {
+			return (n.Data == "h5" || n.Data == "h4" || n.Data == "h3") && !withinClass(n, "time", "date")
+		})
 		title := choose(nodeText(titleNode), attr(a, "title"), nodeText(a))
 		if title == "" {
 			continue
@@ -366,22 +368,61 @@ func extractArticle(doc *html.Node, item article, finalURL string) (article, str
 }
 
 func articleTitle(root, body *html.Node, official bool) *html.Node {
-	isChrome := func(n *html.Node) bool {
+	isIgnored := func(n *html.Node) bool {
 		if body != nil && withinNode(n, body) {
 			return true
 		}
-		return withinTag(n, "header", "nav", "footer") || withinClassSubstring(n, "header", "logo", "banner", "top", "nav", "foot")
-	}
-	tags := []string{"h1", "h2"}
-	if official {
-		tags = append(tags, "h3")
-	}
-	for _, tag := range tags {
-		if n := first(root, func(n *html.Node) bool {
-			return n.Data == tag && !isChrome(n) && len([]rune(strings.TrimSpace(nodeText(n)))) >= 4
-		}); n != nil {
-			return n
+		if withinTag(n, "header", "nav", "footer", "aside") || withinClassSubstring(n, "header", "logo", "banner", "foot", "prev", "next", "pagedetail", "post-navigation", "time", "date") {
+			return true
 		}
+		txt := strings.TrimSpace(nodeText(n))
+		if len([]rune(txt)) < 4 {
+			return true
+		}
+		for _, prefix := range []string{"上一篇", "下一篇", "上一条", "下一条"} {
+			if strings.HasPrefix(txt, prefix) {
+				return true
+			}
+		}
+		switch txt {
+		case "相关链接", "相关文章", "友情链接", "新闻中心", "通知公告", "快捷入口", "联系我们":
+			return true
+		}
+		return false
+	}
+	// 按文档顺序查找正文之前出现的第一个有效 h1/h2/h3 标题
+	var beforeBody []*html.Node
+	var afterBody []*html.Node
+	seenBody := false
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		if n == nil {
+			return
+		}
+		if body != nil && n == body {
+			seenBody = true
+			return
+		}
+		if n.Type == html.ElementNode && (n.Data == "h1" || n.Data == "h2" || n.Data == "h3") {
+			if !isIgnored(n) {
+				if seenBody {
+					afterBody = append(afterBody, n)
+				} else {
+					beforeBody = append(beforeBody, n)
+				}
+			}
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	walk(root)
+	if len(beforeBody) > 0 {
+		// 优先取最靠近正文的标题（跳过顶部栏目标题如「新闻中心」）
+		return beforeBody[len(beforeBody)-1]
+	}
+	if len(afterBody) > 0 {
+		return afterBody[0]
 	}
 	return nil
 }

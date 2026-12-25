@@ -37,7 +37,9 @@
     h1 { margin: 0; font: 800 clamp(34px,5.2vw,66px)/1.07 var(--sans); letter-spacing: -.045em; }
     .hero-summary { margin: 12px 0 0; font-size: 13px; color: #d0dfff; }
     .controls { position: relative; z-index: 4; display: flex; justify-content: flex-end; align-items: center; gap: 9px; padding: 0 0 11px; margin: 18px 0 15px; border-bottom: 1px solid #d6dfeb; }
-    .toolbar-filters { display: flex; gap: 7px; }
+    .toolbar-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .filter-group { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .filter-heading { flex: none; color: #40516d; font-size: 12px; font-weight: 650; white-space: nowrap; }
     .search-field { position: relative; display: block; min-width: 0; width: 225px; border: 1px solid #ccd9ed; border-radius: 7px; background: #f3f6fc; }
     .search-field:focus-within { box-shadow: inset 0 0 0 2px #9db4e4; }
     .search-icon { position: absolute; width: 12px; height: 12px; left: 12px; top: 50%; translate: 0 -58%; color: #516584; border: 1.5px solid currentColor; border-radius: 50%; pointer-events: none; }
@@ -175,11 +177,12 @@
       .hero-art { opacity: .57; right: -27%; }
       .hero-summary { margin: 0; }
       .controls { margin: 12px 0 15px; gap: 8px; }
-      .toolbar-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); width: 100%; }
+      .toolbar-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); width: 100%; gap: 8px; }
+      .filter-group { flex-direction: column; align-items: stretch; gap: 3px; }
       .filter-field { width: auto; }
       .filter-field > summary { padding-left: 9px; padding-right: 20px; font-size: 12px; }
       .filter-field > summary::after { right: 8px; }
-      .filter-field + .filter-field .filter-options { left: auto; right: 0; }
+      .filter-group + .filter-group .filter-options { left: auto; right: 0; }
       .search-field { flex: 1; }
       .reset, .return { padding-inline: 6px; }
       .search { font-size: 13px; }
@@ -215,9 +218,9 @@
     </section>
     <form class="controls" id="filters" role="search">
       <div class="toolbar-filters">
-        <details class="filter-field" id="source" hidden><summary><span class="filter-label">全部来源</span></summary><div class="filter-options" role="group" aria-label="筛选新闻来源"></div></details>
-        <details class="filter-field" id="subject"><summary><span class="filter-label">全部主体</span></summary><div class="filter-options" role="group" aria-label="筛选新闻主体"></div></details>
-        <details class="filter-field" id="column"><summary><span class="filter-label">全部栏目</span></summary><div class="filter-options" role="group" aria-label="筛选官网栏目"></div></details>
+        <div class="filter-group" id="source-group" hidden><span class="filter-heading">新闻来源</span><details class="filter-field" id="source"><summary><span class="filter-label">全部来源</span></summary><div class="filter-options" role="group" aria-label="筛选新闻来源"></div></details></div>
+        <div class="filter-group" id="subject-group"><span class="filter-heading">内容主体</span><details class="filter-field" id="subject"><summary><span class="filter-label">全部主体</span></summary><div class="filter-options" role="group" aria-label="筛选内容主体"></div></details></div>
+        <div class="filter-group" id="column-group"><span class="filter-heading">新闻栏目</span><details class="filter-field" id="column"><summary><span class="filter-label">全部栏目</span></summary><div class="filter-options" role="group" aria-label="筛选新闻栏目"></div></details></div>
       </div>
       <label class="search-field"><span class="search-icon" aria-hidden="true"></span><input class="control search" id="query" type="search" placeholder="搜索标题或摘要" aria-label="搜索标题或摘要"></label>
       <div class="toolbar-actions"><button class="reset" type="reset">重置</button><button id="home" class="return" type="button" hidden>← 全部分类</button></div>
@@ -627,8 +630,8 @@ __HEBOU_BRIEF_DATA__
     const citySubjects = ['石家庄', '唐山', '秦皇岛', '邯郸', '邢台', '保定', '张家口', '承德', '沧州', '廊坊', '衡水']
       .map(city => `${city}开放大学`);
     const prioritySubjects = ['省校', ...citySubjects];
-    get('source').hidden = !isMultiSource;
-    get('column').hidden = isMultiSource;
+    get('source-group').hidden = !isMultiSource;
+    get('column-group').hidden = isMultiSource;
     if (isMultiSource) addFilterChoices('source', allSources);
     addFilterChoices('subject', [...prioritySubjects, ...subjects, 'none']);
     if (!isMultiSource) addFilterChoices('column', brief.entries.map(entry => entry.column));

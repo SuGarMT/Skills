@@ -204,6 +204,18 @@ func TestLoadBatchEntriesFromRealColumns(t *testing.T) {
 	}
 }
 
+func TestArticleTitleSkipsPrevNextHeading(t *testing.T) {
+	const addr = "https://www.hebnetu.edu.cn/info/1023/17706.htm"
+	markup := `<section class="n_news_detail"><h3>真实新闻标题示例</h3><span>发布时间：2026年12月24日</span><div class="v_news_content"><p>正文内容。</p></div><h1 class="highlight next">下一篇：错误导航标题</h1></section>`
+	c := collector{year: 2026, fetch: func(a string) (page, error) {
+		return page{url: a, body: strings.NewReader(markup)}, nil
+	}}
+	r := c.collect(addr)
+	if len(r.Articles) != 1 || r.Articles[0].Title != "真实新闻标题示例" {
+		t.Fatalf("标题提取错误：%+v", r.Articles)
+	}
+}
+
 func TestCollectKeepsOnlyBodyImageLinks(t *testing.T) {
 	const addr = "https://www.hebnetu.edu.cn/info/1023/1.htm"
 	markup := `<img src="/logo.jpg"><section class="n_news_detail"><h3>图文报道</h3><span>发布时间：2026年1月1日</span><div class="v_news_content"><p>第一段</p><img src="/photo.jpg"><img src="/photo.jpg#duplicate"><img src="/placeholder.gif" data-src="second.jpg"><img src="data:image/png;base64,eA=="></div></section>`

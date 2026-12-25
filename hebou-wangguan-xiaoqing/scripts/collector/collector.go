@@ -44,6 +44,8 @@ type result struct {
 	Year         int       `json:"year,omitempty"`
 	StartDate    string    `json:"start_date,omitempty"`
 	EndDate      string    `json:"end_date,omitempty"`
+	School       string    `json:"school,omitempty"`
+	NewsType     string    `json:"news_type,omitempty"`
 	Column       string    `json:"column,omitempty"`
 	URL          string    `json:"url"`
 	Status       string    `json:"status"`

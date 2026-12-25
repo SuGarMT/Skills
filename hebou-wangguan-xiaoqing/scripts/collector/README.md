@@ -6,6 +6,32 @@
 
 解压后在目录中选择对应的程序。程序已包含运行所需组件。采集需要能访问官网的网络。
 
+## 批量采集模式（推荐）
+
+直接读取 `references/columns/` 下的 Markdown 清单，按学校维度并发（默认 4 并发，同一学校内串行），自动落盘并生成 `summary.json`。
+
+```sh
+# 全部学校 + 指定新闻类型
+./hebou-collector-macos-arm64 \
+  --start 2026-07-01 --end 2026-12-31 \
+  --columns-dir "../../references/columns" \
+  --schools "全部" \
+  --types "学校新闻,通知公告" \
+  --out-dir "./output"
+
+# 单校 + 指定栏目
+./hebou-collector-macos-arm64 \
+  --start 2026-07-01 --end 2026-12-31 \
+  --columns-dir "../../references/columns" \
+  --schools "06" \
+  --columns "新闻动态,通知公告" \
+  --out-dir "./output"
+```
+
+批量模式下每个 JSON 顶层自动写入 `school`、`news_type`、`column`，并在输出目录生成 `summary.json` 汇总。
+
+## 单入口运行
+
 Windows x64（PowerShell）
 
 ```powershell

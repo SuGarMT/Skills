@@ -215,6 +215,7 @@
     </section>
     <form class="controls" id="filters" role="search">
       <div class="toolbar-filters">
+        <details class="filter-field" id="source" hidden><summary><span class="filter-label">全部来源</span></summary><div class="filter-options" role="group" aria-label="筛选新闻来源"></div></details>
         <details class="filter-field" id="subject"><summary><span class="filter-label">全部主体</span></summary><div class="filter-options" role="group" aria-label="筛选新闻主体"></div></details>
         <details class="filter-field" id="column"><summary><span class="filter-label">全部栏目</span></summary><div class="filter-options" role="group" aria-label="筛选官网栏目"></div></details>
       </div>
@@ -255,10 +256,16 @@ __HEBOU_BRIEF_DATA__
     const themeIds = new Map(themes.map(theme => [theme.name, theme.id]));
     themes.push({ id: 'unclassified', name: themeIds.has('未分类') ? '未归类新闻' : '未分类', color: '#61708a' });
 
+    const defaultSchool = (brief.school || '').trim();
+    const entrySource = entry => (entry.school || defaultSchool || '河北开放大学').trim();
+    const allSources = [...new Set(brief.entries.map(entrySource))];
+    const isMultiSource = allSources.length > 1;
+
     const stories = brief.entries.flatMap((entry, entryIndex) =>
       entry.articles.map((article, articleIndex) => ({
         id: `${entryIndex}-${articleIndex}`,
         date: article.published_date,
+        source: entrySource(entry),
         column: entry.column,
         title: article.title,
         short: article.short_title,
@@ -275,7 +282,7 @@ __HEBOU_BRIEF_DATA__
     );
 
     const get = id => document.getElementById(id);
-    const schoolName = (brief.school || '河北开放大学').trim();
+    const schoolName = defaultSchool || (isMultiSource ? '河北开放大学体系' : (allSources[0] || '河北开放大学'));
     document.title = `${schoolName} · 网观校情`;
     get('brief-school').textContent = schoolName;
     const formatPeriod = data => {
@@ -307,11 +314,12 @@ __HEBOU_BRIEF_DATA__
       return element;
     }
 
-    function matchingStories(subjects, columns) {
+    function matchingStories(sources, subjects, columns) {
       const key = get('query').value.trim().toLowerCase();
       return stories.filter(story => (!key || [story.title, story.short, story.summary].join(' ').toLowerCase().includes(key)) &&
+        (!isMultiSource || !sources.length || sources.includes(story.source)) &&
         (!subjects.length || subjects.some(subject => subject === 'none' ? !story.subjects.length : story.subjects.includes(subject))) &&
-        (!columns.length || columns.includes(story.column)));
+        (isMultiSource || !columns.length || columns.includes(story.column)));
     }
 
     function includesTheme(story, id) {
@@ -325,7 +333,10 @@ __HEBOU_BRIEF_DATA__
 
     function metadata(story, className = '') {
       const tags = textElement('span', '', `metadata ${className}`);
-      tags.append(textElement('span', story.date, 'meta-chip date'), textElement('span', story.column, 'meta-chip column'));
+      tags.append(
+        textElement('span', story.date, 'meta-chip date'),
+        textElement('span', isMultiSource ? story.source : story.column, 'meta-chip column')
+      );
       for (const subject of story.subjects) tags.append(textElement('span', subject, 'meta-chip subject'));
       return tags;
     }
@@ -442,7 +453,11 @@ __HEBOU_BRIEF_DATA__
     }
 
     function renderResults() {
-      const matches = matchingStories(filterSelection('subject', '主体'), filterSelection('column', '栏目'));
+      const matches = matchingStories(
+        isMultiSource ? filterSelection('source', '来源') : [],
+        filterSelection('subject', '主体'),
+        isMultiSource ? [] : filterSelection('column', '栏目')
+      );
       get('home-empty').hidden = Boolean(activeTheme) || matches.length > 0;
       for (const [id, card] of cards) {
         const ranked = rankedStories(matches, id);
@@ -545,7 +560,7 @@ __HEBOU_BRIEF_DATA__
       const headlineTags = textElement('div', '', 'metadata detail-header-tags');
       headlineTags.append(
         textElement('span', `发布日期：${story.date}`, 'meta-chip date'),
-        textElement('span', `官网栏目：${story.column}`, 'meta-chip column')
+        textElement('span', isMultiSource ? `新闻来源：${story.source} · 栏目：${story.column}` : `官网栏目：${story.column}`, 'meta-chip column')
       );
       headline.append(textElement('h3', story.title), headlineTags);
       const body = textElement('section', '', 'article-body');
@@ -611,9 +626,12 @@ __HEBOU_BRIEF_DATA__
     const subjects = stories.flatMap(story => story.subjects);
     const citySubjects = ['石家庄', '唐山', '秦皇岛', '邯郸', '邢台', '保定', '张家口', '承德', '沧州', '廊坊', '衡水']
       .map(city => `${city}开放大学`);
-    const prioritySubjects = ['体系', '省校', ...citySubjects];
+    const prioritySubjects = ['省校', ...citySubjects];
+    get('source').hidden = !isMultiSource;
+    get('column').hidden = isMultiSource;
+    if (isMultiSource) addFilterChoices('source', allSources);
     addFilterChoices('subject', [...prioritySubjects, ...subjects, 'none']);
-    addFilterChoices('column', brief.entries.map(entry => entry.column));
+    if (!isMultiSource) addFilterChoices('column', brief.entries.map(entry => entry.column));
     const filterMenus = [...filters.querySelectorAll('details')];
     for (const menu of filterMenus) {
       menu.addEventListener('toggle', () => {

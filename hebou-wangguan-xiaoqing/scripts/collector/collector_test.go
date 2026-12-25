@@ -175,6 +175,35 @@ func TestResolveDateRangeValidation(t *testing.T) {
 	}
 }
 
+func TestLoadBatchEntriesFromRealColumns(t *testing.T) {
+	dir := "../../references/columns"
+	entries, skipped, err := loadBatchEntries(batchOptions{
+		columnsDir: dir,
+		schools:    []string{"全部"},
+		types:      []string{"全部"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) < 120 {
+		t.Fatalf("展开入口数过少：%d", len(entries))
+	}
+	if !contains(skipped, "唐山开放大学") {
+		t.Fatalf("预期跳过唐山开放大学，实际：%v", skipped)
+	}
+	filtered, _, err := loadBatchEntries(batchOptions{
+		columnsDir: dir,
+		schools:    []string{"00", "06"},
+		types:      []string{"媒体关注"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(filtered) != 2 || filtered[0].School != "河北开放大学" || filtered[1].School != "保定开放大学" {
+		t.Fatalf("按学校与新闻类型筛选结果有误：%+v", filtered)
+	}
+}
+
 func TestCollectKeepsOnlyBodyImageLinks(t *testing.T) {
 	const addr = "https://www.hebnetu.edu.cn/info/1023/1.htm"
 	markup := `<img src="/logo.jpg"><section class="n_news_detail"><h3>图文报道</h3><span>发布时间：2026年1月1日</span><div class="v_news_content"><p>第一段</p><img src="/photo.jpg"><img src="/photo.jpg#duplicate"><img src="/placeholder.gif" data-src="second.jpg"><img src="data:image/png;base64,eA=="></div></section>`

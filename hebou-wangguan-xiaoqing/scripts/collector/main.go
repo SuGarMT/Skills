@@ -29,28 +29,53 @@ func run(args []string, stdout io.Writer) error {
 	year := flags.Int("year", 0, "四位发布日期年份（与 --start/--end 二选一）")
 	startDate := flags.String("start", "", "起始发布日期 YYYY-MM-DD（闭区间）")
 	endDate := flags.String("end", "", "结束发布日期 YYYY-MM-DD（闭区间）")
-	addr := flags.String("url", "", "一个栏目或原文的 HTTP(S) URL（必填）")
+	addr := flags.String("url", "", "一个栏目或原文的 HTTP(S) URL（单入口模式必填）")
 	column := flags.String("column", "", "写入 JSON 的栏目名称，由调用方提供")
 	output := flags.String("output", "", "JSON 文件路径，省略时写入标准输出")
+	columnsDir := flags.String("columns-dir", "", "references/columns 目录路径（启用批量采集模式）")
+	schools := flags.String("schools", "全部", "批量模式：学校编号/名称，逗号分隔，或「全部」")
+	types := flags.String("types", "全部", "批量模式：新闻类型，逗号分隔，或「全部」")
+	columns := flags.String("columns", "", "批量模式：栏目编号/名称，逗号分隔，或「全部」（可选）")
+	outDir := flags.String("out-dir", "", "批量模式：输出目录（必填）")
+	concurrency := flags.Int("concurrency", 4, "批量模式：学校维度并发数")
 	if err := flags.Parse(args); err != nil {
 		if err == flag.ErrHelp {
 			return nil
 		}
 		return err
 	}
-	start := resolveURL("", *addr)
 	from, to, resolvedYear, err := resolveDateRange(*year, *startDate, *endDate)
-	if err != nil || start == "" || flags.NArg() != 0 {
+	if err != nil || flags.NArg() != 0 {
 		if err != nil {
 			return err
 		}
-		return fmt.Errorf("请传入 --year 四位年份（或 --start YYYY-MM-DD --end YYYY-MM-DD）与 --url HTTP(S)地址，可选 --column --output")
+		return fmt.Errorf("存在多余的位置参数，请检查命令行选项")
 	}
 	client := &http.Client{
 		Timeout: 20 * time.Second,
 		Transport: &http.Transport{
 			TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
 		},
+	}
+	if strings.TrimSpace(*columnsDir) != "" {
+		if strings.TrimSpace(*outDir) == "" {
+			return fmt.Errorf("批量模式请传入 --out-dir 输出目录")
+		}
+		return runBatch(batchOptions{
+			columnsDir:  *columnsDir,
+			outDir:      *outDir,
+			schools:     splitFilter(*schools),
+			types:       splitFilter(*types),
+			columns:     splitFilter(*columns),
+			year:        resolvedYear,
+			startDate:   from,
+			endDate:     to,
+			concurrency: *concurrency,
+		}, client, stdout)
+	}
+	start := resolveURL("", *addr)
+	if start == "" {
+		return fmt.Errorf("请传入 --url HTTP(S)地址（单入口模式），或 --columns-dir 目录 --out-dir 输出目录（批量模式）")
 	}
 	c := collector{year: resolvedYear, startDate: from, endDate: to, fetch: func(addr string) (page, error) {
 		return fetchPage(client, addr)
